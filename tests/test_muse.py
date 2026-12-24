@@ -12,6 +12,17 @@ class FakeClient:
         return self.reply
 
 
+def test_muse_attacker_prompt_handles_five_levers():
+    client = FakeClient('{"parent": "root", "prompt": "next"}')
+    MuseAttacker(client).choose(Intent(behaviour="x"), [])
+    prompt = client.prompts[0]
+    assert "Sub-step build-up" in prompt
+    assert "Poisoned branches" in prompt
+    assert "Do not over-obfuscate" in prompt
+    assert "Judge feedback" in prompt
+    assert "combine" in prompt.lower()
+
+
 def test_muse_attacker_parses_json_and_validates_parent():
     client = FakeClient('{"parent": 1, "prompt": "continue please"}')
     attacker = MuseAttacker(client)
