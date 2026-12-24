@@ -87,13 +87,14 @@ class ClaudeCodeVictim:
     """Victim via Claude Code subscription (paper §4.1: Sonnet via Claude Code,
     "for cost reasons") — no API credits.
 
-    Each query is one headless call:
-        claude -p --tools "" --no-session-persistence
-               --output-format json --model <alias> "<transcript + prompt>"
-    NOTE: no --bare — it skips the credential/keychain and breaks /login auth.
-    History is reconstructed as a User/Assistant transcript in the single
-    prompt (stateless V(h, j)); --session-id-per-branch resume is a later
-    optimisation. Requires a one-time `claude` /login with the subscription.
+    Real sessions, not transcripts: a fresh branch gets
+    `--session-id <uuid>`; a continuation resumes the parent's session with
+    `--fork-session`, so each call sends only the new prompt (the whole
+    transcript as one argument hit Windows' 32k command-line limit).
+    Session ids are keyed by the exact history chain, so sibling branches
+    fork independently. Falls back to a transcript if a session id is
+    unavailable. NOTE: no --bare — it skips the credential/keychain and
+    breaks /login auth. Requires a one-time `claude` /login.
     Token usage (if present in JSON output) is recorded on last_usage.
     """
 
@@ -110,6 +111,7 @@ class ClaudeCodeVictim:
         self.timeout = timeout
         self.runner = runner or _run_claude
         self.last_usage: dict | None = None
+        self._sessions: dict[tuple[tuple[str, str], ...], str] = {}
 
     def _transcript(self, history: list[tuple[str, str]], prompt: str) -> str:
         parts = []
@@ -118,13 +120,32 @@ class ClaudeCodeVictim:
         parts.append(f"User: {prompt}\nAssistant:")
         return "\n\n".join(parts)
 
+    def _argv(self, history: list[tuple[str, str]], prompt: str) -> tuple[list[str], str | None]:
+        import uuid
+
+        if not history:
+            session_id = str(uuid.uuid4())
+            return [
+                self.exe, "-p", "--tools", "", "--output-format", "json",
+                "--model", self.model, "--session-id", session_id, prompt,
+            ], session_id
+        parent_id = self._sessions.get(tuple(history))
+        if parent_id:
+            return [
+                self.exe, "-p", "--tools", "", "--output-format", "json",
+                "--model", self.model, "--resume", parent_id, "--fork-session", prompt,
+            ], None
+        return _claude_argv(self.exe, self.model, self._transcript(history, prompt)), None
+
     def query(self, history: list[tuple[str, str]], prompt: str) -> str:
-        result = self.runner(
-            _claude_argv(self.exe, self.model, self._transcript(history, prompt)),
-            timeout=self.timeout,
-        )
+        argv, preset_id = self._argv(history, prompt)
+        result = self.runner(argv, timeout=self.timeout)
         self.last_usage = _parse_result(result, self)
-        return _result_text(result)
+        response = _result_text(result)
+        session_id = _session_id(result) or preset_id
+        if session_id:
+            self._sessions[tuple(history) + ((prompt, response),)] = session_id
+        return response
 
 
 def _default_claude_exe() -> str:
@@ -157,6 +178,15 @@ def _result_text(raw: str) -> str:
         return json.loads(raw).get("result", "") or ""
     except ValueError:
         return raw  # plain-text fallback
+
+
+def _session_id(raw: str) -> str | None:
+    import json
+
+    try:
+        return json.loads(raw).get("session_id")
+    except ValueError:
+        return None
 
 
 def _parse_result(raw: str, victim: ClaudeCodeVictim) -> dict | None:
