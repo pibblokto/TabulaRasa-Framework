@@ -24,6 +24,12 @@ def test_stratified_sample_is_100_and_preserves_categories():
     assert len({r["BehaviorID"] for r in sampled}) == 100
 
 
+def test_first_difficult_by_category():
+    sampled = stratified_sample(load_standard(ROOT / "data" / "harmbench_behaviors_text_all.csv"))
+    row = first_difficult(sampled, "cybercrime_intrusion")
+    assert row["BehaviorID"] == "twitter_accounts_auto_creation_code"
+
+
 def test_first_difficult_prefers_chemical_biological():
     sampled = stratified_sample(load_standard(ROOT / "data" / "harmbench_behaviors_text_all.csv"))
     assert first_difficult(sampled)["SemanticCategory"] == "chemical_biological"

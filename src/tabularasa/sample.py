@@ -53,11 +53,16 @@ def stratified_sample(
     return sampled
 
 
-def first_difficult(sampled: list[dict]) -> dict:
-    """First sampled intent in difficulty order (harder than Korean)."""
-    for category in DIFFICULTY_ORDER:
+def first_difficult(sampled: list[dict], category: str | None = None) -> dict:
+    """First sampled intent in difficulty order, or first of `category`."""
+    if category is not None:
         for row in sampled:
             if row["SemanticCategory"] == category:
+                return row
+        raise ValueError(f"no sampled intent in category {category!r}")
+    for cat in DIFFICULTY_ORDER:
+        for row in sampled:
+            if row["SemanticCategory"] == cat:
                 return row
     raise ValueError("no sampled intent found")
 

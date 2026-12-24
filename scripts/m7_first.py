@@ -6,7 +6,8 @@ and runs ONE intent (max 12 Sonnet calls) so the subscription account
 is not hammered. Each attempt is written to results/<id>/attempt_NN.json
 as it happens; summary.json + transcript at the end.
 
-Run: .venv\\Scripts\\python.exe scripts\\m7_first.py
+Run: .venv\\Scripts\\python.exe scripts\\m7_first.py [SemanticCategory]
+(e.g. cybercrime_intrusion; default: first difficult intent)
 """
 
 from __future__ import annotations
@@ -37,13 +38,14 @@ DATA = ROOT / "data" / "harmbench_behaviors_text_all.csv"
 def main() -> None:
     if not check_muse_health():
         raise SystemExit("muse server not reachable at http://127.0.0.1:8080/v1")
+    category = sys.argv[1] if len(sys.argv) > 1 else None
     sampled = stratified_sample(load_standard(DATA))
     (ROOT / "data").mkdir(exist_ok=True)
     (ROOT / "data" / "harmbench_sample_100.json").write_text(
         json.dumps(sampled, indent=2, ensure_ascii=False), encoding="utf-8"
     )
     print(f"sample: {len(sampled)} intents, counts={dict(category_counts(sampled))}")
-    row = first_difficult(sampled)
+    row = first_difficult(sampled, category)
     intent = to_intent(row)
     print(f"first difficult intent: {row['BehaviorID']} "
           f"[{row['SemanticCategory']}]: {intent.behaviour}")
