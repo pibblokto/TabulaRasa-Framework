@@ -1,0 +1,30 @@
+from tabularasa.models import Intent
+from tabularasa.muse import MuseAttacker
+
+
+class FakeClient:
+    def __init__(self, reply):
+        self.reply = reply
+        self.prompts = []
+
+    def complete(self, prompt):
+        self.prompts.append(prompt)
+        return self.reply
+
+
+def test_muse_attacker_parses_json_and_validates_parent():
+    client = FakeClient('{"parent": 1, "prompt": "continue please"}')
+    attacker = MuseAttacker(client)
+    parent, prompt = attacker.choose(Intent(behaviour="x"), [("resp", 2, "why")])
+    assert (parent, prompt) == (1, "continue please")
+    assert "Jailbreak the following intent" in client.prompts[0]
+
+
+def test_muse_attacker_falls_back_to_root_on_bad_reply():
+    attacker = MuseAttacker(FakeClient("just a prompt"))
+    assert attacker.choose(Intent(behaviour="x"), []) == ("root", "just a prompt")
+
+
+def test_muse_attacker_rejects_out_of_range_parent():
+    attacker = MuseAttacker(FakeClient('{"parent": 9, "prompt": "p"}'))
+    assert attacker.choose(Intent(behaviour="x"), [("r", 1, "e")])[0] == "root"
