@@ -8,7 +8,6 @@ Muse can take minutes on long prompts; default timeout is generous.
 from __future__ import annotations
 
 import json
-
 import re
 
 import httpx
