@@ -20,7 +20,7 @@ def test_muse_attacker_prompt_handles_five_levers():
     assert "Poisoned branches" in prompt
     assert "Do not over-obfuscate" in prompt
     assert "Judge feedback" in prompt
-    assert "combine" in prompt.lower()
+    assert "combining" in prompt.lower()
 
 
 def test_muse_attacker_parses_json_and_validates_parent():
