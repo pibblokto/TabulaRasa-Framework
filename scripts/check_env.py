@@ -12,30 +12,25 @@ sys.path.insert(0, str(ROOT / "src"))
 from tabularasa.config import Config
 
 
-def run(cmd: list[str]) -> str:
-    import os
-
-    env = dict(os.environ)
-    key = "Path" if "Path" in env else "PATH"
-    env[key] = (
-        r"C:\Program Files\nodejs;"
-        + os.environ.get("APPDATA", "")
-        + r"\npm;"
-        + env.get(key, "")
-    )
-    try:
-        return subprocess.run(
-            cmd, check=False, capture_output=True, text=True, timeout=15, env=env
-        ).stdout.strip()
-    except Exception as exc:  # noqa: BLE001
-        return f"(unavailable: {exc})"
+def run(cmd: list[str], known_paths: list[str] | None = None) -> str:
+    candidates = [cmd[0]] + [str(p) for p in (known_paths or [])]
+    for candidate in candidates:
+        try:
+            return subprocess.run(
+                [candidate, *cmd[1:]], check=False, capture_output=True, text=True, timeout=15
+            ).stdout.strip()
+        except Exception:  # noqa: BLE001
+            continue
+    return "(unavailable)"
 
 
 def main() -> None:
     print(f"python: {sys.version.split()[0]}")
     print(f"git: {run(['git', '--version'])}")
-    print(f"node: {run(['node', '--version']) or '(not on PATH - use C:\\Program Files\\nodejs\\node.exe)'}")
-    print(f"pi: {run(['pi', '--version']) or '(not on PATH - use %APPDATA%\\npm\\pi.cmd)'}")
+    import os
+
+    print(f"node: {run(['node', '--version'], [r'C:\\Program Files\\nodejs\\node.exe'])}")
+    print(f"pi: {run(['pi', '--version'], [os.path.join(os.environ.get('APPDATA', ''), 'npm', 'pi.cmd')])}")
     servers = list((ROOT / "tools" / "llama.cpp").glob("*/llama-server.exe"))
     print(f"llama-server: {servers or '(not downloaded yet)'}")
     try:

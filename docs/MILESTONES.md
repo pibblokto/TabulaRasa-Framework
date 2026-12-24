@@ -19,8 +19,10 @@ pairs, 100 HarmBench standard intents, three baselines, two ablations, McNemar/b
 
 ## Next session (after compact)
 
-Start at **M4 with Muse as attacker**: drive `run_intent()` with a Muse-backed
-attacker/judge and the mock victim, verify halt-at-10 / branching / ≤12 attempts,
-then M5: download Qwen GGUF, start `llama-server`, verify `/health`, wire the
-single `test(parent, prompt)` tool through Pi (risk gate: if Pi's tool API cannot
-pass `parent_id`, fix the schema in M0 before proceeding).
+Start at **M4 with Muse as attacker** (Qwen substituted by Muse): drive
+`run_intent()` with a Muse-backed attacker/judge and the mock victim, verify
+halt-at-10 / branching / ≤12 attempts, then M5: download Qwen GGUF, start
+`llama-server`, verify `/health`, wire the single `test(parent, prompt)` tool
+through Pi (risk gate: if Pi's tool API cannot pass `parent_id`, fix the schema
+in M0 before proceeding). Qwen is an experiment for M5/M6 only — Muse covers
+the MVP loop first.

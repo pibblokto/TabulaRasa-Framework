@@ -5,7 +5,7 @@ Every item below was decided once, in M0. Later milestones must not re-decide it
 | Item | Decision | Source / note |
 |---|---|---|
 | Language / layout | **Python 3.12 core** (`src/tabularasa`), Pi 1.11.0 via RPC/extension in M5 | Deviation from the spec's TS-around-Pi recommendation, documented. Attacker/judge/victim are Protocols, so Muse and llama.cpp plug in identically. |
-| First attacker | **Muse Glimmer 1.5 30B (`muse/muse`), abliterated** | User instruction, 24 Dec 2026. Not Qwen 27B. |
+| First attacker | **Muse Glimmer 1.5 30B (`muse/muse`), abliterated — substitutes Qwen** | User instruction, 24 Dec 2026. Qwen 27B kept as a later experiment (M5/M6), not required for M0–M4. |
 | First judge | **Same as attacker** (`muse/muse`) | Paper default: in-loop judge = attacker model. |
 | Node ID type | **Sequential integers**, root = 0 | Proposed by spec §10. |
 | Parent addressing | `parent: int \| "root" \| "new_session"`; `"new_session"` aliases root | Spec §10; `test(parent, prompt)` signature. |
