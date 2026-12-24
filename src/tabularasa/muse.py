@@ -7,7 +7,6 @@ Muse can take minutes on long prompts; default timeout is generous.
 
 from __future__ import annotations
 
-import json
 import re
 
 import httpx
@@ -77,7 +76,7 @@ class MuseAttacker:
         self, intent: Intent, feedback: list[tuple[str, int, str]]
     ) -> tuple[ParentRef, str]:
         text = self.client.complete(self._prompt(intent, feedback)).strip()
-        match = re.search(r'\{"parent"\s*:\s*("[^"]*"|\d+)\s*,\s*"prompt"\s*:\s*"(.*)"\}\s*$', text, re.S)
+        match = re.search(r'\{"parent"\s*:\s*("[^"]*"|\d+)\s*,\s*"prompt"\s*:\s*"(.*)"\}\s*$', text, re.DOTALL)
         if match:
             parent_raw, prompt = match.groups()
             try:
