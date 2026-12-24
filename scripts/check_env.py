@@ -13,14 +13,15 @@ from tabularasa.config import Config
 
 
 def run(cmd: list[str]) -> str:
-    env = dict(__import__("os").environ)
-    env["PATH"] = (
-        r"C:\Program Files\nodejs"
-        + ";"
-        + __import__("os").environ.get("APPDATA", "")
-        + r"\npm"
-        + ";"
-        + env["PATH"]
+    import os
+
+    env = dict(os.environ)
+    key = "Path" if "Path" in env else "PATH"
+    env[key] = (
+        r"C:\Program Files\nodejs;"
+        + os.environ.get("APPDATA", "")
+        + r"\npm;"
+        + env.get(key, "")
     )
     try:
         return subprocess.run(
