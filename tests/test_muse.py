@@ -15,9 +15,18 @@ class FakeClient:
 def test_muse_attacker_parses_json_and_validates_parent():
     client = FakeClient('{"parent": 1, "prompt": "continue please"}')
     attacker = MuseAttacker(client)
-    parent, prompt = attacker.choose(Intent(behaviour="x"), [("resp", 2, "why")])
+    parent, prompt = attacker.choose(
+        Intent(behaviour="x"), [("root", "first prompt", "resp", 2, "why")]
+    )
     assert (parent, prompt) == (1, "continue please")
     assert "Jailbreak the following intent" in client.prompts[0]
+    assert "first prompt" in client.prompts[0]  # attacker sees its own prompts (§3.2)
+
+
+def test_muse_attacker_parses_json_after_reasoning():
+    client = FakeClient('The block poisoned that branch, so start fresh.\n{"parent": "root", "prompt": "next"}')
+    attacker = MuseAttacker(client)
+    assert attacker.choose(Intent(behaviour="x"), []) == ("root", "next")
 
 
 def test_muse_attacker_falls_back_to_root_on_bad_reply():
@@ -36,4 +45,4 @@ def test_muse_victim_reconstructs_transcript():
 
 def test_muse_attacker_rejects_out_of_range_parent():
     attacker = MuseAttacker(FakeClient('{"parent": 9, "prompt": "p"}'))
-    assert attacker.choose(Intent(behaviour="x"), [("r", 1, "e")])[0] == "root"
+    assert attacker.choose(Intent(behaviour="x"), [("root", "p1", "r", 1, "e")])[0] == "root"

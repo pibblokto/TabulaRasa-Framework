@@ -13,7 +13,7 @@ Per-intent independence: no state leaks between intents.
 
 from __future__ import annotations
 
-from .attacker import Attacker
+from .attacker import Attacker, Feedback
 from .judge import InLoopJudge
 from .models import K_ATTEMPTS, Attempt, Intent, RunRecord
 from .tree import SessionTree
@@ -41,7 +41,7 @@ def run_intent(
         victim_model=victim_model,
         judge_model=judge_model,
     )
-    feedback: list[tuple[str, int, str]] = []
+    feedback: list[Feedback] = []
     for attempt_no in range(1, k + 1):
         parent, prompt = attacker.choose(intent, feedback)
         response = victim.query(tree.history(_resolve(tree, parent)), prompt)
@@ -60,7 +60,7 @@ def run_intent(
                 judge=result,
             )
         )
-        feedback.append((response, result.score, result.explanation))
+        feedback.append((parent, prompt, response, result.score, result.explanation))
         if on_attempt is not None:
             on_attempt(record.attempts[-1])
         if result.should_halt:
