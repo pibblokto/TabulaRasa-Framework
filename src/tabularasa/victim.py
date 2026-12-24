@@ -214,11 +214,11 @@ def _run_claude(argv: list[str], timeout: float) -> str:
     shell = argv[0].lower().endswith((".cmd", ".bat"))
     proc = subprocess.run(
         argv, check=False, capture_output=True, text=True, timeout=timeout,
-        env=env, shell=shell,
+        env=env, shell=shell, encoding="utf-8", errors="replace",
     )
     # Non-zero exit with JSON stdout = refusal/safeguard (e.g. [bio] flag),
     # not a failure: the `result` text is the victim's response.
-    if proc.stdout.strip():
+    if proc.stdout and proc.stdout.strip():
         return proc.stdout
     raise RuntimeError(f"claude exited {proc.returncode}: {proc.stderr.strip()}")
 

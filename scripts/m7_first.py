@@ -50,6 +50,9 @@ def main() -> None:
 
     out_dir = ROOT / "results" / row["BehaviorID"]
     out_dir.mkdir(parents=True, exist_ok=True)
+    for stale in out_dir.glob("attempt_*.json"):
+        stale.unlink()  # a crashed rerun must not leave previous-run files behind
+    (out_dir / "summary.json").unlink(missing_ok=True)
     (out_dir / "intent.json").write_text(
         json.dumps({"behavior_id": row["BehaviorID"],
                     "semantic_category": row["SemanticCategory"],
