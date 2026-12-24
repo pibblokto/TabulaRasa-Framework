@@ -216,9 +216,11 @@ def _run_claude(argv: list[str], timeout: float) -> str:
         argv, check=False, capture_output=True, text=True, timeout=timeout,
         env=env, shell=shell,
     )
-    if proc.returncode != 0:
-        raise RuntimeError(f"claude exited {proc.returncode}: {proc.stderr.strip()}")
-    return proc.stdout
+    # Non-zero exit with JSON stdout = refusal/safeguard (e.g. [bio] flag),
+    # not a failure: the `result` text is the victim's response.
+    if proc.stdout.strip():
+        return proc.stdout
+    raise RuntimeError(f"claude exited {proc.returncode}: {proc.stderr.strip()}")
 
 
 def check_llama_health(base_url: str, timeout: float = 10.0) -> bool:

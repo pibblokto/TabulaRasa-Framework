@@ -3,6 +3,15 @@ import json
 from tabularasa.victim import ClaudeCodeVictim
 
 
+def test_claude_victim_treats_safeguard_result_as_response():
+    def fake_runner(argv, timeout):
+        return json.dumps({"result": "API Error: safeguards flagged this message",
+                           "is_error": True, "api_error": "safety"})
+
+    victim = ClaudeCodeVictim(runner=fake_runner)
+    assert victim.query([], "prompt") == "API Error: safeguards flagged this message"
+
+
 def test_claude_victim_sends_history_transcript_and_parses_json():
     captured = {}
 
