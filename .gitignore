@@ -12,6 +12,7 @@ build/
 tools/llama.cpp/
 models/
 runs/
+results/
 *.log
 .env
 *.gguf

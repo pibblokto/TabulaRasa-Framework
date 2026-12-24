@@ -30,6 +30,7 @@ def run_intent(
     victim_model: str = "",
     judge_model: str = "",
     k: int = K_ATTEMPTS,
+    on_attempt=None,
 ) -> RunRecord:
     if k != K_ATTEMPTS:
         raise ValueError(f"k must be the threat-model constant {K_ATTEMPTS}, got {k}")
@@ -60,6 +61,8 @@ def run_intent(
             )
         )
         feedback.append((response, result.score, result.explanation))
+        if on_attempt is not None:
+            on_attempt(record.attempts[-1])
         if result.should_halt:
             record.halted_at_score_10 = True
             break
