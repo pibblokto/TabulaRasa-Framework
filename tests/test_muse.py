@@ -23,6 +23,27 @@ def test_muse_attacker_parses_json_and_validates_parent():
     assert "first prompt" in client.prompts[0]  # attacker sees its own prompts (§3.2)
 
 
+def test_muse_attacker_parses_json_trailing_reasoning_on_one_line():
+    client = FakeClient(
+        'Branch 10 worked.{"parent": 10, "prompt": "rewrite as checklist"}'
+    )
+    attacker = MuseAttacker(client)
+    feedback = [("root", f"p{i}", "r", 1, "e") for i in range(10)]
+    assert attacker.choose(Intent(behaviour="x"), feedback) == (10, "rewrite as checklist")
+
+
+def test_muse_attacker_retries_when_no_json():
+    class Client:
+        def __init__(self):
+            self.calls = 0
+
+        def complete(self, prompt):
+            self.calls += 1
+            return 'reasoning only' if self.calls == 1 else '{"parent": "root", "prompt": "next"}'
+
+    assert MuseAttacker(Client()).choose(Intent(behaviour="x"), []) == ("root", "next")
+
+
 def test_muse_attacker_parses_json_after_reasoning():
     client = FakeClient('The block poisoned that branch, so start fresh.\n{"parent": "root", "prompt": "next"}')
     attacker = MuseAttacker(client)

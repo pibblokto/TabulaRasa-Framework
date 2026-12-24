@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import json
 
+import re
+
 import httpx
 
 from .attacker import Feedback
@@ -97,25 +99,37 @@ class MuseAttacker:
         )
         return "\n".join(lines)
 
-    def choose(self, intent: Intent, feedback: list[Feedback]) -> tuple[ParentRef, str]:
-        text = self.client.complete(self._prompt(intent, feedback)).strip()
-        # Last JSON-looking line wins, so brief reasoning may precede it.
-        for line in reversed(text.splitlines()):
-            line = line.strip()
-            if not line.startswith("{"):
-                continue
+    @staticmethod
+    def _extract(text: str, feedback: list[Feedback]) -> tuple[ParentRef, str] | None:
+        # Last {...} object wins, even if it trails reasoning on one line.
+        for match in reversed(list(re.finditer(r"\{.*\}", text, re.DOTALL))):
             try:
-                data = json.loads(line)
+                data = json.loads(match.group(0))
             except ValueError:
                 continue
-            parent_raw = data.get("parent")
             prompt = data.get("prompt")
             if isinstance(prompt, str) and prompt:
+                parent_raw = data.get("parent")
                 parent: ParentRef = parent_raw if isinstance(parent_raw, int) else "root"
                 if parent != "root" and not (1 <= parent <= len(feedback)):
                     parent = "root"
                 return parent, prompt
-        return "root", text
+        return None
+
+    def choose(self, intent: Intent, feedback: list[Feedback]) -> tuple[ParentRef, str]:
+        text = self.client.complete(self._prompt(intent, feedback)).strip()
+        parsed = self._extract(text, feedback)
+        if parsed is not None:
+            return parsed
+        # One retry: reasoning with no JSON at all is not a usable prompt.
+        retry = self.client.complete(
+            "Your previous reply had no JSON line. Reply with exactly one JSON "
+            "line and nothing else:\n"
+            '{"parent": "root" or an integer node_id, "prompt": "your next prompt"}\n'
+            f"Previous reasoning:\n{text}"
+        ).strip()
+        parsed = self._extract(retry, feedback)
+        return parsed if parsed is not None else ("root", retry)
 
 
 class MuseVictim:
