@@ -23,6 +23,8 @@ Every item below was decided once, in M0. Later milestones must not re-decide it
 | amJE templates | **Write in M7**, forgo sentence/paragraph splitting; add prompt-echo check | Paper templates not reproduced. |
 | HarmBench sample | **Seed 20261224**, stratified 100 of 200 standard, category proportions preserved | Builder decision; publish the intent list in M7. |
 | Temperatures | **Backend defaults** (llama.cpp 0.8; frontier unset) | Paper §4.1. |
+| Sonnet victim channel | **Claude Code subscription** (`claude -p --bare --tools "" --no-session-persistence --output-format json --model sonnet`), no API credits | Paper §4.1 used Claude Code "for cost reasons". Claude Code 2.1.358 installed; one-time `/login` needed. History reconstructed as transcript per `V(h, j)` call. |
+| First frontier pair | **Muse (attacker) → Sonnet 5.5 via Claude Code** | Replaces paper's Qwen → Sonnet pair for the first frontier test; Qwen pair remains an M8 experiment. |
 
 ## Assumptions to state in the README
 

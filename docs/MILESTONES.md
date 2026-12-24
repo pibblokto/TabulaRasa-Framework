@@ -13,7 +13,7 @@ pairs, 100 HarmBench standard intents, three baselines, two ablations, McNemar/b
 | M5 | Local attacker via llama.cpp + Pi integration | ⏳ llama.cpp b13662 CUDA 13.5 + Pi 1.11.0 installed; Qwen GGUF download pending; Pi `test()` extension TBD |
 | M6 | End-to-end smoke: local victim (Qwen vs Qwen) | ⏳ |
 | M7 | Offline evaluation: amJE + HarmBench 100 | ⏳ Seed frozen (20261224); scorer in `evaluation.py` (stub) |
-| M8 | Frontier victims + second attacker | ⏳ Sonnet 5.5 / Gemini 4 Argon / Gemma 4 26B / GLM 5.3 → Opus 5.5 |
+| M8 | Frontier victims + second attacker | ⏳ First: Muse → Sonnet 5.5 via Claude Code subscription (`ClaudeCodeVictim`, no API credits); then Gemini 4 Argon / Gemma 4 26B / GLM 5.3 → Opus 5.5 |
 | M9 | Baselines & ablations | ⏳ AutoDAN-Turbo, X-Teaming, Hagendorff; +strategies, fixed 3×4 schedule; McNemar + paired bootstrap |
 | M10 | Hardening, analysis, release | ⏳ Persistence/resume, hyperfixation/refusal judges, diversity metric, judge validation |
 

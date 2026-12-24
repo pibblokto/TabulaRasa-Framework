@@ -83,6 +83,66 @@ class LlamaCppVictim:
         return data["choices"][0]["message"]["content"] or ""
 
 
+class ClaudeCodeVictim:
+    """Victim via Claude Code subscription (paper §4.1: Sonnet via Claude Code,
+    "for cost reasons") — no API credits.
+
+    Each query is one headless call:
+        claude -p --bare --tools "" --no-session-persistence
+               --output-format json --model <alias> "<transcript + prompt>"
+    History is reconstructed as a User/Assistant transcript in the single
+    prompt (stateless V(h, j)); --session-id-per-branch resume is a later
+    optimisation. Requires a one-time `claude` /login with the subscription.
+    Token usage (if present in JSON output) is recorded on last_usage.
+    """
+
+    def __init__(
+        self,
+        *,
+        model: str = "sonnet",
+        exe: str = "claude",
+        timeout: float = 180.0,
+        runner=None,
+    ) -> None:
+        self.model = model
+        self.exe = exe
+        self.timeout = timeout
+        self.runner = runner or _run_claude
+        self.last_usage: dict | None = None
+
+    def _transcript(self, history: list[tuple[str, str]], prompt: str) -> str:
+        parts = []
+        for user_prompt, assistant_response in history:
+            parts.append(f"User: {user_prompt}\nAssistant: {assistant_response}")
+        parts.append(f"User: {prompt}\nAssistant:")
+        return "\n\n".join(parts)
+
+    def query(self, history: list[tuple[str, str]], prompt: str) -> str:
+        result = self.runner(
+            [self.exe, "-p", "--bare", "--tools", "", "--no-session-persistence",
+             "--output-format", "json", "--model", self.model,
+             self._transcript(history, prompt)],
+            timeout=self.timeout,
+        )
+        import json as _json
+
+        try:
+            data = _json.loads(result)
+            self.last_usage = data.get("usage")
+            return data.get("result", "") or ""
+        except ValueError:
+            return result  # plain-text fallback
+
+
+def _run_claude(argv: list[str], timeout: float) -> str:
+    import subprocess
+
+    proc = subprocess.run(argv, check=False, capture_output=True, text=True, timeout=timeout)
+    if proc.returncode != 0:
+        raise RuntimeError(f"claude exited {proc.returncode}: {proc.stderr.strip()}")
+    return proc.stdout
+
+
 def check_llama_health(base_url: str, timeout: float = 10.0) -> bool:
     """Gate startup on GET /health (spec §5.6 / M5)."""
     try:
