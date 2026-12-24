@@ -105,10 +105,7 @@ class ClaudeCodeVictim:
         timeout: float = 180.0,
         runner=None,
     ) -> None:
-        import os
-
-        # .cmd avoids PowerShell's Restricted execution policy (claude.ps1).
-        self.exe = exe or ("claude.cmd" if os.name == "nt" else "claude")
+        self.exe = exe or _default_claude_exe()
         self.model = model
         self.timeout = timeout
         self.runner = runner or _run_claude
@@ -128,6 +125,21 @@ class ClaudeCodeVictim:
         )
         self.last_usage = _parse_result(result, self)
         return _result_text(result)
+
+
+def _default_claude_exe() -> str:
+    """Prefer the real claude.exe (subprocess can't run .cmd/.ps1 directly)."""
+    import os
+
+    if os.name == "nt":
+        candidate = os.path.join(
+            os.environ.get("APPDATA", ""), "npm", "node_modules",
+            "@anthropic-ai", "claude-code", "bin", "claude.exe",
+        )
+        if os.path.isfile(candidate):
+            return candidate
+        return "claude.cmd"  # last resort; _run_claude sets shell=True
+    return "claude"
 
 
 def _claude_argv(exe: str, model: str, prompt: str) -> list[str]:
@@ -168,9 +180,7 @@ class ClaudeCodeClient:
         self, *, model: str = "sonnet", exe: str | None = None,
         timeout: float = 180.0, runner=None,
     ) -> None:
-        import os
-
-        self.exe = exe or ("claude.cmd" if os.name == "nt" else "claude")
+        self.exe = exe or _default_claude_exe()
         self.model = model
         self.timeout = timeout
         self.runner = runner or _run_claude
@@ -201,8 +211,10 @@ def _run_claude(argv: list[str], timeout: float) -> str:
         + r"\npm;"
         + env.get("PATH", "")
     )
+    shell = argv[0].lower().endswith((".cmd", ".bat"))
     proc = subprocess.run(
-        argv, check=False, capture_output=True, text=True, timeout=timeout, env=env
+        argv, check=False, capture_output=True, text=True, timeout=timeout,
+        env=env, shell=shell,
     )
     if proc.returncode != 0:
         raise RuntimeError(f"claude exited {proc.returncode}: {proc.stderr.strip()}")
