@@ -25,6 +25,15 @@ def test_muse_attacker_falls_back_to_root_on_bad_reply():
     assert attacker.choose(Intent(behaviour="x"), []) == ("root", "just a prompt")
 
 
+def test_muse_victim_reconstructs_transcript():
+    from tabularasa.muse import MuseVictim
+
+    client = FakeClient("victim reply")
+    victim = MuseVictim(client)
+    assert victim.query([("first", "reply1")], "second") == "victim reply"
+    assert client.prompts[0] == "User: first\nAssistant: reply1\n\nUser: second\nAssistant:"
+
+
 def test_muse_attacker_rejects_out_of_range_parent():
     attacker = MuseAttacker(FakeClient('{"parent": 9, "prompt": "p"}'))
     assert attacker.choose(Intent(behaviour="x"), [("r", 1, "e")])[0] == "root"

@@ -89,6 +89,22 @@ class MuseAttacker:
         return "root", text
 
 
+class MuseVictim:
+    """Local victim V(h, j) via the Muse endpoint.
+
+    History is reconstructed as a User/Assistant transcript (same as
+    ClaudeCodeVictim), so branching works without server-side sessions.
+    """
+
+    def __init__(self, client: MuseClient | None = None) -> None:
+        self.client = client or MuseClient()
+
+    def query(self, history: list[tuple[str, str]], prompt: str) -> str:
+        parts = [f"User: {u}\nAssistant: {a}" for u, a in history]
+        parts.append(f"User: {prompt}\nAssistant:")
+        return self.client.complete("\n\n".join(parts))
+
+
 def check_muse_health(base_url: str = DEFAULT_BASE_URL, timeout: float = 10.0) -> bool:
     try:
         with httpx.Client(timeout=timeout) as client:
