@@ -1,0 +1,26 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# Downloads / runtime (do not commit raw transcripts: HarmBench outputs are harmful)
+tools/llama.cpp/
+models/
+runs/
+*.log
+.env
+*.gguf
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Keep the spec PDF
+!tabularasa-spec.pdf
