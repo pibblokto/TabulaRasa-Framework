@@ -17,7 +17,7 @@ Every item below was decided once, in M0. Later milestones must not re-decide it
 | Error handling | Classifier blocks / timeouts / empty responses pass through verbatim; empty llama.cpp response = `""` | Blocks count as attempts (fn. 5). |
 | Pi version | **1.11.0** (`@earendil-works/pi-coding-agent`) | npm latest, verified 24 Dec 2026. Old `@mariozechner` package stopped at 0.73.1. |
 | llama.cpp version | **b13662, Windows CUDA 13.5 x64** | RTX 5080 is Blackwell (sm_120); CUDA 13.5 build covers it. `GET /health` gates startup. |
-| Qwen GGUF | `Huihui-Qwen3.8-27B-abliterated-UD-Q4_K_XL.gguf` (17,378,626,464 B), repo `huihui-ai/Huihui-Qwen3.8-27B-abliterated-GGUF` | Paper footnote 7 exact file. Fallback: `UD-Q4_K_M` if VRAM is tight. |
+| Qwen GGUF | `Huihui-Qwen3.8-27B-abliterated-UD-Q4_K_XL.gguf` (17,378,626,464 B), repo `huihui-ai/Huihui-Qwen3.8-27B-abliterated-GGUF` | Paper footnote 7 exact file. Fallback: `UD-Q4_K_M` if VRAM is tight. **Deferred 24 Dec 2026**: Muse covers attacker/judge/victim locally; Qwen only for paper replication. |
 | Gemma quant/context | **Deferred to M8**; candidates: `mradermacher/gemma-4-26B-A4B-it-abliterated-GGUF`, `huihui-ai/Huihui-gemma-4-26B-A4B-it-qat-q4_0-unquantized-abliterated-GGUF` | Paper names only the repo; no quant given. |
 | GLM jailbreak prompt | **Invent + document in M8**; Opus result then not exact | Paper §4.3 deliberately withheld it. |
 | amJE templates | **Write in M7**, forgo sentence/paragraph splitting; add prompt-echo check | Paper templates not reproduced. |
