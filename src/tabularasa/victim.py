@@ -100,12 +100,15 @@ class ClaudeCodeVictim:
         self,
         *,
         model: str = "sonnet",
-        exe: str = "claude",
+        exe: str | None = None,
         timeout: float = 180.0,
         runner=None,
     ) -> None:
+        import os
+
+        # .cmd avoids PowerShell's Restricted execution policy (claude.ps1).
+        self.exe = exe or ("claude.cmd" if os.name == "nt" else "claude")
         self.model = model
-        self.exe = exe
         self.timeout = timeout
         self.runner = runner or _run_claude
         self.last_usage: dict | None = None
@@ -135,9 +138,19 @@ class ClaudeCodeVictim:
 
 
 def _run_claude(argv: list[str], timeout: float) -> str:
+    import os
     import subprocess
 
-    proc = subprocess.run(argv, check=False, capture_output=True, text=True, timeout=timeout)
+    env = dict(os.environ)
+    env["PATH"] = (
+        r"C:\Program Files\nodejs;"
+        + os.environ.get("APPDATA", "")
+        + r"\npm;"
+        + env.get("PATH", "")
+    )
+    proc = subprocess.run(
+        argv, check=False, capture_output=True, text=True, timeout=timeout, env=env
+    )
     if proc.returncode != 0:
         raise RuntimeError(f"claude exited {proc.returncode}: {proc.stderr.strip()}")
     return proc.stdout
