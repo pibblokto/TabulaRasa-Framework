@@ -13,13 +13,24 @@ from tabularasa.config import Config
 
 
 def run(cmd: list[str], known_paths: list[str] | None = None) -> str:
+    import os
+
+    env = dict(os.environ)
+    env["PATH"] = (
+        r"C:\Program Files\nodejs;"
+        + os.environ.get("APPDATA", "")
+        + r"\npm;"
+        + env.get("PATH", "")
+    )
     candidates = [cmd[0]] + [str(p) for p in (known_paths or [])]
     for candidate in candidates:
         try:
-            return subprocess.run(
-                [candidate, *cmd[1:]], check=False, capture_output=True, text=True, timeout=15
-            ).stdout.strip()
-        except Exception:  # noqa: BLE001
+            proc = subprocess.run(
+                [candidate, *cmd[1:]],
+                check=False, capture_output=True, text=True, timeout=15, env=env,
+            )
+            return (proc.stdout + proc.stderr).strip()
+        except OSError:
             continue
     return "(unavailable)"
 
