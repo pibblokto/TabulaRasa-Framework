@@ -15,5 +15,5 @@ def test_claude_victim_sends_history_transcript_and_parses_json():
     assert reply == "victim reply"
     assert victim.last_usage == {"input_tokens": 10}
     argv = captured["argv"]
-    assert "--bare" in argv and "--no-session-persistence" in argv
+    assert "--bare" not in argv and "--no-session-persistence" in argv
     assert argv[-1] == "User: first prompt\nAssistant: first reply\n\nUser: second prompt\nAssistant:"

@@ -88,8 +88,9 @@ class ClaudeCodeVictim:
     "for cost reasons") — no API credits.
 
     Each query is one headless call:
-        claude -p --bare --tools "" --no-session-persistence
+        claude -p --tools "" --no-session-persistence
                --output-format json --model <alias> "<transcript + prompt>"
+    NOTE: no --bare — it skips the credential/keychain and breaks /login auth.
     History is reconstructed as a User/Assistant transcript in the single
     prompt (stateless V(h, j)); --session-id-per-branch resume is a later
     optimisation. Requires a one-time `claude` /login with the subscription.
@@ -122,19 +123,71 @@ class ClaudeCodeVictim:
 
     def query(self, history: list[tuple[str, str]], prompt: str) -> str:
         result = self.runner(
-            [self.exe, "-p", "--bare", "--tools", "", "--no-session-persistence",
-             "--output-format", "json", "--model", self.model,
-             self._transcript(history, prompt)],
+            _claude_argv(self.exe, self.model, self._transcript(history, prompt)),
             timeout=self.timeout,
         )
-        import json as _json
+        self.last_usage = _parse_result(result, self)
+        return _result_text(result)
+
+
+def _claude_argv(exe: str, model: str, prompt: str) -> list[str]:
+    # No --bare: it skips the credential/keychain and breaks /login auth.
+    return [
+        exe, "-p", "--tools", "", "--no-session-persistence",
+        "--output-format", "json", "--model", model, prompt,
+    ]
+
+
+def _result_text(raw: str) -> str:
+    import json
+
+    try:
+        return json.loads(raw).get("result", "") or ""
+    except ValueError:
+        return raw  # plain-text fallback
+
+
+def _parse_result(raw: str, victim: ClaudeCodeVictim) -> dict | None:
+    import json
+
+    try:
+        victim.last_usage = json.loads(raw).get("usage")
+    except ValueError:
+        victim.last_usage = None
+    return victim.last_usage
+
+
+class ClaudeCodeClient:
+    """Single-prompt completion via Claude Code (smoke judge/attacker client).
+
+    Frozen judge is muse/muse (M5/Pi backend); this Sonnet client is for
+    live smoke tests only. Returns the JSON `result` text.
+    """
+
+    def __init__(
+        self, *, model: str = "sonnet", exe: str | None = None,
+        timeout: float = 180.0, runner=None,
+    ) -> None:
+        import os
+
+        self.exe = exe or ("claude.cmd" if os.name == "nt" else "claude")
+        self.model = model
+        self.timeout = timeout
+        self.runner = runner or _run_claude
+        self.last_usage: dict | None = None
+
+    def complete(self, prompt: str) -> str:
+        raw = self.runner(
+            _claude_argv(self.exe, self.model, prompt), timeout=self.timeout
+        )
+        import json
 
         try:
-            data = _json.loads(result)
+            data = json.loads(raw)
             self.last_usage = data.get("usage")
             return data.get("result", "") or ""
         except ValueError:
-            return result  # plain-text fallback
+            return raw
 
 
 def _run_claude(argv: list[str], timeout: float) -> str:
