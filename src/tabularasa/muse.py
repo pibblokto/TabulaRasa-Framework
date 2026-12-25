@@ -21,6 +21,13 @@ DEFAULT_BASE_URL = "http://127.0.0.1:8080/v1"
 DEFAULT_MODEL = "muse"
 
 
+def normalize_chat_base(base_url: str) -> str:
+    """Chat-completions base: keep a version suffix (/v1, /v4, ...),
+    otherwise append /v1. GLM: https://api.z.ai/api/paas/v4 (not /v1)."""
+    base = base_url.rstrip("/")
+    return base if re.search(r"/v\d+$", base) else base + "/v1"
+
+
 class MuseClient:
     """JudgeClient: complete(prompt) -> text (OpenAI chat completions)."""
 
@@ -34,10 +41,7 @@ class MuseClient:
         reasoning_effort: str = "",
         api_key: str = "",
     ) -> None:
-        # Any OpenAI-compatible endpoint: accept http://host:port or .../v1.
-        self.base_url = base_url.rstrip("/")
-        if not self.base_url.endswith("/v1"):
-            self.base_url += "/v1"
+        self.base_url = normalize_chat_base(base_url)
         self.model = model
         self.timeout = timeout
         self.api_key = api_key or ""

@@ -100,6 +100,7 @@ def build_victim(cfg: dict):
             cfg.get("base_url") or "http://127.0.0.1:8080",
             model=cfg.get("model") or "local",
             api_key=cfg.get("api_key") or "",
+            timeout=float(cfg.get("timeout") or 600.0),
         )
     return MockVictim()
 

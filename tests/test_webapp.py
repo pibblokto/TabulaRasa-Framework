@@ -114,6 +114,10 @@ def test_generic_endpoint_victim_and_client_normalisation():
 
     assert MuseClient(base_url="http://x:9000").base_url == "http://x:9000/v1"
     assert MuseClient(base_url="http://x:9000/v1").base_url == "http://x:9000/v1"
+    # GLM official ends in /v4 — must not become /v4/v1.
+    assert MuseClient(base_url="https://api.z.ai/api/paas/v4").base_url == "https://api.z.ai/api/paas/v4"
+    assert ChatVictim("https://api.z.ai/api/paas/v4").base_url == "https://api.z.ai/api/paas/v4"
+    assert ChatVictim("http://x:9000").base_url == "http://x:9000/v1"
     assert build_victim({"backend": "openai_compatible", "base_url": "http://x:9000/v1"}).__class__ is ChatVictim
     assert build_victim({"backend": "llama_cpp", "base_url": "http://x:9000"}).__class__ is ChatVictim
 

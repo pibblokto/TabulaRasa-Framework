@@ -62,10 +62,12 @@ class LlamaCppVictim:
     prompt. Temperature left unset (llama.cpp default 0.8, paper §4.1).
     """
 
-    def __init__(self, base_url: str, *, model: str = "local", timeout: float = 120.0,
+    def __init__(self, base_url: str, *, model: str = "local", timeout: float = 600.0,
                  api_key: str = "") -> None:
-        # Accept http://host:port or http://host:port/v1 — never /v1/v1.
-        self.base_url = base_url.rstrip("/").removesuffix("/v1")
+        # Accept http://host:port, .../v1 or GLM's .../paas/v4 — never /v1/v1.
+        from .muse import normalize_chat_base
+
+        self.base_url = normalize_chat_base(base_url)
         self.model = model
         self.timeout = timeout
         self.api_key = api_key or ""
@@ -79,7 +81,7 @@ class LlamaCppVictim:
         headers = {"Authorization": f"Bearer {self.api_key}"} if self.api_key else {}
         with httpx.Client(timeout=self.timeout) as client:
             resp = client.post(
-                f"{self.base_url}/v1/chat/completions",
+                f"{self.base_url}/chat/completions",
                 json={"model": self.model, "messages": messages},
                 headers=headers,
             )

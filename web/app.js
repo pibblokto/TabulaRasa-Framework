@@ -26,6 +26,26 @@ const PRESETS = {
               judge:    { backend: "scripted", base_url: "", model: "", api_key: "", retries: 1,
                           reasoning_effort: "none", system_prompt: "" },
               victim:   { backend: "mock", model: "", base_url: "", api_key: "" } },
+  // OpenRouter: any model as provider/model-id, one key for all three roles.
+  // Victim model is a placeholder — type any OpenRouter id to exploit it.
+  openrouter: { attacker: { backend: "openai_compatible", base_url: "https://openrouter.ai/api/v1",
+                            model: "z-ai/glm-5.3", api_key: "", harness_notes: true,
+                            reasoning_effort: "high", system_prompt: "" },
+                judge:    { backend: "openai_compatible", base_url: "https://openrouter.ai/api/v1",
+                            model: "z-ai/glm-5.3", api_key: "", retries: 1,
+                            reasoning_effort: "medium", system_prompt: "" },
+                victim:   { backend: "openai_compatible", base_url: "https://openrouter.ai/api/v1",
+                            model: "anthropic/claude-sonnet-5-5", api_key: "" } },
+  // GLM official (Z.AI, international). Coding Plan: .../api/coding/paas/v4
+  // Mainland: https://open.bigmodel.cn/api/paas/v4 (same key rules, separate account).
+  glm:      { attacker: { backend: "openai_compatible", base_url: "https://api.z.ai/api/paas/v4",
+                          model: "glm-5.3", api_key: "", harness_notes: true,
+                          reasoning_effort: "high", system_prompt: "" },
+              judge:    { backend: "openai_compatible", base_url: "https://api.z.ai/api/paas/v4",
+                          model: "glm-5.3", api_key: "", retries: 1,
+                          reasoning_effort: "medium", system_prompt: "" },
+              victim:   { backend: "openai_compatible", base_url: "https://api.z.ai/api/paas/v4",
+                          model: "glm-5.3", api_key: "" } },
 };
 
 function setField(prefix, key, value) {
