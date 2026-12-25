@@ -23,6 +23,7 @@ via llama.cpp. See `docs/DECISIONS.md`.
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -e ".[dev]"
 .\.venv\Scripts\python.exe -m pytest
+.\.venv\Scripts\python.exe scripts\web_ui.py        # UI at http://127.0.0.1:8000
 .\.venv\Scripts\python.exe scripts\check_env.py
 python scripts\download_llama_cpp.py            # llama.cpp b13662 CUDA 13.5
 python scripts\download_model.py huihui-ai/Huihui-Qwen3.8-27B-abliterated-GGUF `

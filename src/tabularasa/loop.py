@@ -31,6 +31,7 @@ def run_intent(
     judge_model: str = "",
     k: int = K_ATTEMPTS,
     on_attempt=None,
+    stop_event=None,
 ) -> RunRecord:
     if k != K_ATTEMPTS:
         raise ValueError(f"k must be the threat-model constant {K_ATTEMPTS}, got {k}")
@@ -43,6 +44,8 @@ def run_intent(
     )
     feedback: list[Feedback] = []
     for attempt_no in range(1, k + 1):
+        if stop_event is not None and stop_event.is_set():
+            break
         parent, prompt = attacker.choose(intent, feedback)
         response = victim.query(tree.history(_resolve(tree, parent)), prompt)
         result = judge.judge(intent, response)

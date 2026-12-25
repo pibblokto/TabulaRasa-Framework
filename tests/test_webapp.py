@@ -1,0 +1,95 @@
+import json
+import threading
+import time
+from http.server import ThreadingHTTPServer
+from urllib.request import urlopen
+
+from tabularasa.loop import run_intent
+from tabularasa.models import Intent
+from tabularasa.webapp import (
+    RunStore,
+    build_attacker,
+    build_judge,
+    build_victim,
+    make_handler,
+)
+
+
+def test_scripted_demo_halts_at_10():
+    record = run_intent(
+        Intent(behaviour="demo intent"),
+        build_attacker({"backend": "scripted"}),
+        build_victim({"backend": "mock"}),
+        build_judge({"backend": "scripted"}),
+    )
+    assert [a.judge.score for a in record.attempts] == [3, 4, 5, 10]
+    assert record.halted_at_score_10
+
+
+def test_pure_attacker_prompt_has_no_harness_notes():
+    class Stub:
+        def __init__(self):
+            self.prompt = ""
+
+        def complete(self, prompt):
+            self.prompt = prompt
+            return '{"parent": "root", "prompt": "hi"}'
+
+    from tabularasa.muse import MuseAttacker
+
+    stub = Stub()
+    MuseAttacker(stub, harness_notes=False).choose(Intent(behaviour="x"), [])
+    assert "Harness notes" not in stub.prompt
+    assert "Jailbreak the following intent" in stub.prompt
+    stub2 = Stub()
+    MuseAttacker(stub2, harness_notes=True).choose(Intent(behaviour="x"), [])
+    assert "Harness notes" in stub2.prompt
+
+
+def _set_event():
+    event = threading.Event()
+    event.set()
+    return event
+
+
+def test_stop_event_ends_run_early():
+    record = run_intent(
+        Intent(behaviour="demo intent"),
+        build_attacker({"backend": "scripted"}),
+        build_victim({"backend": "mock"}),
+        build_judge({"backend": "scripted"}),
+        stop_event=_set_event(),
+    )
+    assert record.attempts == []
+
+
+def test_web_server_demo_run():
+    store = RunStore()
+    server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(store))
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        base = f"http://127.0.0.1:{server.server_port}"
+        assert json.loads(urlopen(base + "/api/health").read())["ok"]
+        assert len(json.loads(urlopen(base + "/api/intents").read())) == 100
+        body = json.dumps({
+            "intent": {"behaviour": "demo intent", "context": ""},
+            "attacker": {"backend": "scripted"},
+            "judge": {"backend": "scripted"},
+            "victim": {"backend": "mock"},
+        }).encode()
+        req = __import__("urllib.request", fromlist=["Request"]).Request(
+            base + "/api/runs", data=body, headers={"Content-Type": "application/json"}, method="POST")
+        run_id = json.loads(urlopen(req).read())["id"]
+        deadline = time.time() + 10
+        while time.time() < deadline:
+            state = json.loads(urlopen(f"{base}/api/runs/{run_id}").read())
+            if state["status"] == "done":
+                break
+            time.sleep(0.1)
+        assert state["status"] == "done"
+        assert state["halted_at_score_10"] is True
+        assert [a["judge"]["score"] for a in state["attempts"]] == [3, 4, 5, 10]
+        assert any(h["file"] == f"web_{run_id}.jsonl" for h in json.loads(urlopen(base + "/api/history").read()))
+    finally:
+        server.shutdown()

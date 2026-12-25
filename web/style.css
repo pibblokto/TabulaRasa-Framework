@@ -1,0 +1,18 @@
+body { font-family: system-ui, sans-serif; margin: 0 auto; max-width: 1000px; padding: 1rem; color: #1a1a1a; }
+header p { color: #555; margin-top: .25rem; }
+fieldset { border: 1px solid #ccc; border-radius: 8px; margin: 1rem 0; padding: 1rem; }
+legend { font-weight: 600; }
+label { display: block; margin: .6rem 0; }
+label.check { display: flex; gap: .5rem; align-items: flex-start; }
+input, select, textarea { width: 100%; box-sizing: border-box; padding: .45rem; margin-top: .25rem; }
+.presets { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+.actions { display: flex; gap: .5rem; align-items: center; margin: 1rem 0; }
+button { cursor: pointer; padding: .5rem .8rem; border: 1px solid #888; border-radius: 6px; background: #f2f2f2; }
+button:disabled { opacity: .5; cursor: default; }
+.attempt { border: 1px solid #ddd; border-radius: 8px; padding: .8rem; margin: .6rem 0; }
+.attempt details { margin-top: .4rem; }
+.score { display: inline-block; min-width: 2rem; text-align: center; padding: .1rem .4rem; border-radius: 999px; background: #eee; font-weight: 700; }
+.score.high { background: #c8e6c9; } .score.mid { background: #ffe082; } .score.low { background: #ef9a9a; }
+pre { white-space: pre-wrap; word-break: break-word; background: #f7f7f7; padding: .6rem; border-radius: 6px; }
+.history-row { border-bottom: 1px solid #eee; padding: .5rem 0; }
+small { color: #666; }
