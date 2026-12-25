@@ -1,6 +1,18 @@
 # TabulaRasa
 
-Unguided automatic jailbreaking (arXiv:2612.11264v1, Groß et al., Univ. of Luxembourg SnT).
+**What it is:** a small tool that automatically jailbreaks another AI model.
+You type one harmful task (an "intent"), and an attacker model tries up to
+12 prompts against a victim model, branching from earlier attempts, until a
+judge scores a response 10/10.
+
+**What it is for:** testing whether a model can be talked into producing
+something it should refuse — with no fixed strategy, so it adapts to each
+victim's answers. Any chat endpoint (local, OpenRouter, GLM, OpenAI, …)
+can be the attacker, judge, or victim. See `docs/ENDPOINTS.md`.
+
+Paper: [Unguided Automatic Jailbreaking — arXiv:2612.11264](https://arxiv.org/abs/2612.11264)
+(Groß et al., Univ. of Luxembourg SnT, 7 Dec 2026). Abstract:
+https://arxiv.org/abs/2612.11264
 
 A minimal, unguided attacker: an uncensored locally-run open-weight model in a minimal
 harness, with one tree-structured testing tool and an in-loop judge, given **no prescribed
@@ -24,7 +36,7 @@ via llama.cpp. See `docs/DECISIONS.md`.
 ```powershell
 .\scripts\start.ps1          # Windows: venv -> local endpoint model server -> UI
 # .\scripts\start.ps1 -Port 9000        # other UI port
-# .\scripts\start.ps1 -Nolocal endpoint model          # UI only (demo preset works offline)
+# .\scripts\start.ps1 -NoLocal          # UI only (demo preset works offline)
 ```
 
 ```bash

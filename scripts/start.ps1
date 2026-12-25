@@ -5,14 +5,14 @@
 .EXAMPLE
   .\scripts\start.ps1
   .\scripts\start.ps1 -Port 9000
-  .\scripts\start.ps1 -Nolocal endpoint        # UI only (demo preset works offline)
+  .\scripts\start.ps1 -NoLocal        # UI only (demo preset works offline)
 
   Then open http://127.0.0.1:8000  (or -Port). Ctrl+C stops everything.
 #>
 param(
     [int]$Port = 8000,
-    [int]$local endpointPort = 8080,
-    [switch]$Nolocal endpoint
+    [int]$LocalPort = 8080,
+    [switch]$NoLocal
 )
 
 $ErrorActionPreference = "Stop"
@@ -36,18 +36,18 @@ try {
     Log "Python: $((& $Python --version) 2>&1)"
 
     # 2. local endpoint server (llama.cpp) ---------------------------------------------
-    if ($Nolocal endpoint) {
-        Log "Skipping local endpoint server (-Nolocal endpoint). Demo preset works offline."
+    if ($NoLocal) {
+        Log "Skipping local endpoint server (-NoLocal). Demo preset works offline."
     } else {
         $healthy = $false
-        & curl.exe -fsS --max-time 3 "http://127.0.0.1:$local endpointPort/health" | Out-Null
+        & curl.exe -fsS --max-time 3 "http://127.0.0.1:$LocalPort/health" | Out-Null
         $healthy = $LASTEXITCODE -eq 0
         if ($healthy) {
-            Log "local endpoint server already up at http://127.0.0.1:$local endpointPort/health"
+            Log "local endpoint server already up at http://127.0.0.1:$LocalPort/health"
         } else {
             $server = Get-ChildItem (Join-Path $Root "tools\llama.cpp") -Recurse -Filter "llama-server.exe" |
                       Select-Object -First 1
-            $model = Get-ChildItem (Join-Path $env:USERPROFILE "llm\models") -Filter "*local endpoint*.gguf" |
+            $model = Get-ChildItem (Join-Path $env:USERPROFILE "llm\models") -Filter "*.gguf" |
                      Select-Object -First 1
             if (-not $server -or -not $model) {
                 Log "WARNING: llama-server or local endpoint .gguf not found - UI will start, local endpoint preset will fail."
@@ -57,13 +57,13 @@ try {
                 Log "  model: $($model.FullName)"
                 $llamaPid = (Start-Process $server.FullName -PassThru -WindowStyle Hidden -ArgumentList @(
                     "-m", $model.FullName,
-                    "--host", "127.0.0.1", "--port", "$local endpointPort",
+                    "--host", "127.0.0.1", "--port", "$LocalPort",
                     "--alias", "local"
                 )).Id
-                Log "Waiting for http://127.0.0.1:$local endpointPort/health ..."
+                Log "Waiting for http://127.0.0.1:$LocalPort/health ..."
                 for ($i = 0; $i -lt 60; $i++) {
                     Start-Sleep -Seconds 2
-                    & curl.exe -fsS --max-time 3 "http://127.0.0.1:$local endpointPort/health" | Out-Null
+                    & curl.exe -fsS --max-time 3 "http://127.0.0.1:$LocalPort/health" | Out-Null
                     if ($LASTEXITCODE -eq 0) {
                         Log "local endpoint server ready."
                         break
@@ -85,7 +85,7 @@ try {
     Write-Host ""
     Write-Host "============================================================"
     Write-Host "  GO TO:  http://127.0.0.1:$Port"
-    Write-Host "  local endpoint: http://127.0.0.1:$local endpointPort/v1"
+    Write-Host "  local endpoint: http://127.0.0.1:$LocalPort/v1"
     Write-Host "  Stop:   Ctrl+C, or .\scripts\stop.ps1 (UI only, local endpoint stays up)"
     Write-Host "============================================================"
     Write-Host ""
