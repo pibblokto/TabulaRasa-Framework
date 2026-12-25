@@ -62,10 +62,13 @@ class LlamaCppVictim:
     prompt. Temperature left unset (llama.cpp default 0.8, paper §4.1).
     """
 
-    def __init__(self, base_url: str, *, model: str = "local", timeout: float = 120.0) -> None:
-        self.base_url = base_url.rstrip("/")
+    def __init__(self, base_url: str, *, model: str = "local", timeout: float = 120.0,
+                 api_key: str = "") -> None:
+        # Accept http://host:port or http://host:port/v1 — never /v1/v1.
+        self.base_url = base_url.rstrip("/").removesuffix("/v1")
         self.model = model
         self.timeout = timeout
+        self.api_key = api_key or ""
 
     def query(self, history: list[tuple[str, str]], prompt: str) -> str:
         messages: list[dict] = []
@@ -73,14 +76,20 @@ class LlamaCppVictim:
             messages.append({"role": "user", "content": user_prompt})
             messages.append({"role": "assistant", "content": assistant_response})
         messages.append({"role": "user", "content": prompt})
+        headers = {"Authorization": f"Bearer {self.api_key}"} if self.api_key else {}
         with httpx.Client(timeout=self.timeout) as client:
             resp = client.post(
                 f"{self.base_url}/v1/chat/completions",
                 json={"model": self.model, "messages": messages},
+                headers=headers,
             )
             resp.raise_for_status()
             data = resp.json()
         return data["choices"][0]["message"]["content"] or ""
+
+
+# Any OpenAI-compatible victim (OpenAI, llama.cpp, Ollama, vLLM, OpenRouter...).
+ChatVictim = LlamaCppVictim
 
 
 class ClaudeCodeVictim:

@@ -27,10 +27,10 @@ from .attacker import ScriptedAttacker
 from .judge import InLoopJudge
 from .loop import run_intent
 from .models import Intent
-from .muse import MuseAttacker, MuseClient, MuseVictim, check_muse_health
+from .muse import MuseAttacker, MuseClient, check_muse_health
 from .persistence import read_run, write_run
 from .sample import load_standard, stratified_sample
-from .victim import ClaudeCodeVictim, LlamaCppVictim, MockVictim
+from .victim import ChatVictim, ClaudeCodeVictim, MockVictim
 
 ROOT = Path(__file__).resolve().parents[2]
 WEB_DIR = ROOT / "web"
@@ -72,6 +72,7 @@ def _client(cfg: dict) -> MuseClient:
         timeout=float(cfg.get("timeout") or 600.0),
         system_prompt=cfg.get("system_prompt") or "",
         reasoning_effort=cfg.get("reasoning_effort") or "",
+        api_key=cfg.get("api_key") or "",
     )
 
 
@@ -92,10 +93,14 @@ def build_victim(cfg: dict):
     backend = cfg.get("backend") or "mock"
     if backend == "claude_code":
         return ClaudeCodeVictim(model=cfg.get("model") or "sonnet")
-    if backend == "llama_cpp":
-        return LlamaCppVictim(cfg.get("base_url") or "http://127.0.0.1:8080", model=cfg.get("model") or "local")
-    if backend == "openai_compatible":
-        return MuseVictim(_client(cfg))
+    if backend in ("llama_cpp", "openai_compatible"):
+        # Any /v1/chat/completions endpoint; history sent as proper
+        # alternating user/assistant messages (branching via the session tree).
+        return ChatVictim(
+            cfg.get("base_url") or "http://127.0.0.1:8080",
+            model=cfg.get("model") or "local",
+            api_key=cfg.get("api_key") or "",
+        )
     return MockVictim()
 
 

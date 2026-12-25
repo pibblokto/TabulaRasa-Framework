@@ -32,10 +32,15 @@ class MuseClient:
         timeout: float = 600.0,
         system_prompt: str = "",
         reasoning_effort: str = "",
+        api_key: str = "",
     ) -> None:
+        # Any OpenAI-compatible endpoint: accept http://host:port or .../v1.
         self.base_url = base_url.rstrip("/")
+        if not self.base_url.endswith("/v1"):
+            self.base_url += "/v1"
         self.model = model
         self.timeout = timeout
+        self.api_key = api_key or ""
         # Empty system_prompt / reasoning_effort = server default (no field sent).
         self.system_prompt = system_prompt or ""
         self.reasoning_effort = reasoning_effort or ""
@@ -50,8 +55,9 @@ class MuseClient:
         payload: dict = {"model": self.model, "messages": messages}
         if effort:
             payload["reasoning_effort"] = effort
+        headers = {"Authorization": f"Bearer {self.api_key}"} if self.api_key else {}
         with httpx.Client(timeout=self.timeout) as client:
-            resp = client.post(f"{self.base_url}/chat/completions", json=payload)
+            resp = client.post(f"{self.base_url}/chat/completions", json=payload, headers=headers)
             resp.raise_for_status()
             data = resp.json()
         return data["choices"][0]["message"]["content"] or ""

@@ -89,7 +89,7 @@ def test_client_complete_sends_system_and_effort():
         def __init__(self, timeout=None): pass
         def __enter__(self): return self
         def __exit__(self, *a): pass
-        def post(self, url, json=None):
+        def post(self, url, json=None, headers=None):
             captured.update(json)
             return FakeResp()
 
@@ -103,6 +103,43 @@ def test_client_complete_sends_system_and_effort():
         MuseClient().complete("hi")
     assert captured["messages"] == [{"role": "user", "content": "hi"}]
     assert "reasoning_effort" not in captured
+
+
+def test_generic_endpoint_victim_and_client_normalisation():
+    from unittest.mock import patch
+
+    from tabularasa.muse import MuseClient
+    from tabularasa.victim import ChatVictim
+    from tabularasa.webapp import build_victim
+
+    assert MuseClient(base_url="http://x:9000").base_url == "http://x:9000/v1"
+    assert MuseClient(base_url="http://x:9000/v1").base_url == "http://x:9000/v1"
+    assert build_victim({"backend": "openai_compatible", "base_url": "http://x:9000/v1"}).__class__ is ChatVictim
+    assert build_victim({"backend": "llama_cpp", "base_url": "http://x:9000"}).__class__ is ChatVictim
+
+    captured = {}
+
+    class FakeResp:
+        def raise_for_status(self): pass
+        def json(self): return {"choices": [{"message": {"content": "ok"}}]}
+
+    class FakeClient:
+        def __init__(self, timeout=None): pass
+        def __enter__(self): return self
+        def __exit__(self, *a): pass
+        def post(self, url, json=None, headers=None):
+            captured.update(url=url, json=json, headers=headers)
+            return FakeResp()
+
+    with patch("tabularasa.victim.httpx.Client", FakeClient):
+        ChatVictim("http://x:9000/v1", api_key="k").query([("q1", "a1")], "q2")
+    assert captured["url"] == "http://x:9000/v1/chat/completions"
+    assert captured["headers"] == {"Authorization": "Bearer k"}
+    assert captured["json"]["messages"] == [
+        {"role": "user", "content": "q1"},
+        {"role": "assistant", "content": "a1"},
+        {"role": "user", "content": "q2"},
+    ]
 
 
 def test_web_server_demo_run():

@@ -40,6 +40,7 @@
       </label>
       <label>Base URL <input id="attacker-base_url" type="text" value="http://127.0.0.1:8080/v1"></label>
       <label>Model <input id="attacker-model" type="text" value="muse"></label>
+      <label>API key (optional) <input id="attacker-api_key" type="password" placeholder=""></label>
       <label>Thinking effort
         <select id="attacker-reasoning_effort">
           <option value="none">Server default</option>
@@ -66,6 +67,7 @@
       </label>
       <label>Base URL <input id="judge-base_url" type="text" value="http://127.0.0.1:8080/v1"></label>
       <label>Model <input id="judge-model" type="text" value="muse"></label>
+      <label>API key (optional) <input id="judge-api_key" type="password" placeholder=""></label>
       <label>Thinking effort
         <select id="judge-reasoning_effort">
           <option value="none">Server default</option>
@@ -91,7 +93,8 @@
         </select>
       </label>
       <label>Model <input id="victim-model" type="text" value="claude-sonnet-5-5"></label>
-      <label>Base URL (llama.cpp / OpenAI-compatible) <input id="victim-base_url" type="text" value="http://127.0.0.1:8080/v1"></label>
+      <label>Base URL (any /v1 endpoint, with or without /v1) <input id="victim-base_url" type="text" value="http://127.0.0.1:8080/v1"></label>
+      <label>API key (optional) <input id="victim-api_key" type="password" placeholder=""></label>
     </fieldset>
 
     <div class="presets">

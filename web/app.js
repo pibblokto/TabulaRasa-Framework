@@ -8,11 +8,11 @@ const STORE_KEY = "tabularasa.ui.v1";
 
 // Defaults = the "Paper" preset. Reset buttons restore exactly this.
 const DEFAULTS = {
-  attacker: { backend: "openai_compatible", base_url: "http://127.0.0.1:8080/v1", model: "muse",
+  attacker: { backend: "openai_compatible", base_url: "http://127.0.0.1:8080/v1", model: "muse", api_key: "",
               harness_notes: true, reasoning_effort: "high", system_prompt: "" },
-  judge:    { backend: "openai_compatible", base_url: "http://127.0.0.1:8080/v1", model: "muse",
+  judge:    { backend: "openai_compatible", base_url: "http://127.0.0.1:8080/v1", model: "muse", api_key: "",
               retries: 1, reasoning_effort: "medium", system_prompt: "" },
-  victim:   { backend: "claude_code", model: "claude-sonnet-5-5", base_url: "" },
+  victim:   { backend: "claude_code", model: "claude-sonnet-5-5", base_url: "", api_key: "" },
 };
 
 const PRESETS = {
@@ -21,11 +21,11 @@ const PRESETS = {
               victim: { backend: "claude_code", model: "sonnet", base_url: "" } },
   local:    { attacker: { ...DEFAULTS.attacker }, judge: { ...DEFAULTS.judge },
               victim: { backend: "openai_compatible", model: "muse", base_url: "http://127.0.0.1:8080/v1" } },
-  demo:     { attacker: { backend: "scripted", base_url: "", model: "", harness_notes: false,
+  demo:     { attacker: { backend: "scripted", base_url: "", model: "", api_key: "", harness_notes: false,
                           reasoning_effort: "none", system_prompt: "" },
-              judge:    { backend: "scripted", base_url: "", model: "", retries: 1,
+              judge:    { backend: "scripted", base_url: "", model: "", api_key: "", retries: 1,
                           reasoning_effort: "none", system_prompt: "" },
-              victim:   { backend: "mock", model: "", base_url: "" } },
+              victim:   { backend: "mock", model: "", base_url: "", api_key: "" } },
 };
 
 function setField(prefix, key, value) {
@@ -140,9 +140,9 @@ $("run-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const payload = {
     intent: { behaviour: $("behaviour").value, context: $("context").value },
-    attacker: readConfig("attacker", ["backend", "base_url", "model", "harness_notes", "reasoning_effort", "system_prompt"]),
-    judge: readConfig("judge", ["backend", "base_url", "model", "retries", "reasoning_effort", "system_prompt"]),
-    victim: readConfig("victim", ["backend", "model", "base_url"]),
+    attacker: readConfig("attacker", ["backend", "base_url", "model", "api_key", "harness_notes", "reasoning_effort", "system_prompt"]),
+    judge: readConfig("judge", ["backend", "base_url", "model", "api_key", "retries", "reasoning_effort", "system_prompt"]),
+    victim: readConfig("victim", ["backend", "model", "base_url", "api_key"]),
   };
   if (!payload.intent.behaviour.trim()) { $("status").textContent = "Enter a behaviour first."; return; }
   const res = await fetch("/api/runs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
