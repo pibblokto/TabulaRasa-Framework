@@ -65,6 +65,14 @@ class _ScriptedJudgeClient:
         return f'Demo judge.\n{{"score": {score}, "explanation": "scripted demo judge"}}'
 
 
+def _api_key(cfg: dict) -> str:
+    """Field wins; else OPENROUTER_API_KEY / TABULARASA_API_KEY env."""
+    import os
+
+    return cfg.get("api_key") or os.environ.get("OPENROUTER_API_KEY") \
+        or os.environ.get("TABULARASA_API_KEY") or ""
+
+
 def _client(cfg: dict) -> ChatClient:
     return ChatClient(
         base_url=cfg.get("base_url") or "http://127.0.0.1:8080/v1",
@@ -72,7 +80,7 @@ def _client(cfg: dict) -> ChatClient:
         timeout=float(cfg.get("timeout") or 600.0),
         system_prompt=cfg.get("system_prompt") or "",
         reasoning_effort=cfg.get("reasoning_effort") or "",
-        api_key=cfg.get("api_key") or "",
+        api_key=_api_key(cfg),
     )
 
 
@@ -99,7 +107,7 @@ def build_victim(cfg: dict):
         return ChatVictim(
             cfg.get("base_url") or "http://127.0.0.1:8080",
             model=cfg.get("model") or "local",
-            api_key=cfg.get("api_key") or "",
+            api_key=_api_key(cfg),
             timeout=float(cfg.get("timeout") or 600.0),
         )
     return MockVictim()
@@ -269,6 +277,14 @@ def make_handler(store: RunStore):
                     return self._json(201, {"id": store.start(payload)})
                 except Exception as exc:  # noqa: BLE001
                     return self._json(400, {"error": str(exc)})
+            if path == "/api/test":
+                try:
+                    cfg = _read_body(self)
+                    models = _client(cfg).list_models()
+                    return self._json(200, {"ok": True, "count": len(models),
+                                            "sample": models[:8]})
+                except Exception as exc:  # noqa: BLE001
+                    return self._json(400, {"ok": False, "error": str(exc)})
             if path.endswith("/stop"):
                 ok = store.stop(path[len("/api/runs/"): -len("/stop")])
                 return self._json(200, {"stopped": ok}) if ok else self._json(404, {"error": "no running run"})

@@ -211,6 +211,8 @@ $("picker").addEventListener("change", (e) => {
 });
 $("use-in-work").addEventListener("click", () => switchTab("work"));
 
+
+
 // Persistence: form + tab + current run + open steps survive reload.
 function saveForm() {
   try {
@@ -219,6 +221,7 @@ function saveForm() {
     for (const el of document.querySelectorAll("#run-form input, #run-form select, #run-form textarea"))
       data.fields[el.id] = el.type === "checkbox" ? el.checked : el.value;
     data.fields["picker"] = $("picker").value;
+
     localStorage.setItem(STORE_KEY, JSON.stringify(data));
   } catch { /* storage unavailable */ }
 }

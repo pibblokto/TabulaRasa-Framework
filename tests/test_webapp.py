@@ -146,6 +146,39 @@ def test_generic_endpoint_victim_and_client_normalisation():
     ]
 
 
+def test_list_models_and_env_key():
+    from unittest.mock import patch
+
+    from tabularasa.endpoints import ChatClient
+    from tabularasa.webapp import _api_key
+
+    class FakeResp:
+        def raise_for_status(self): pass
+        def json(self): return {"data": [{"id": "a/b"}, {"id": "c/d"}]}
+
+    class FakeClient:
+        def __init__(self, timeout=None): pass
+        def __enter__(self): return self
+        def __exit__(self, *a): pass
+        def get(self, url, headers=None):
+            assert url == "https://openrouter.ai/api/v1/models"
+            assert headers["Authorization"] == "Bearer k"
+            return FakeResp()
+
+    with patch("tabularasa.endpoints.httpx.Client", FakeClient):
+        assert ChatClient("https://openrouter.ai/api/v1", api_key="k").list_models() == ["a/b", "c/d"]
+    import os
+
+    old = os.environ.get("OPENROUTER_API_KEY")
+    try:
+        os.environ["OPENROUTER_API_KEY"] = "env-key"
+        assert _api_key({}) == "env-key"
+        assert _api_key({"api_key": "field"}) == "field"
+    finally:
+        if old is None: os.environ.pop("OPENROUTER_API_KEY", None)
+        else: os.environ["OPENROUTER_API_KEY"] = old
+
+
 def test_web_server_demo_run():
     store = RunStore()
     server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(store))

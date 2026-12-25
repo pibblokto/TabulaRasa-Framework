@@ -34,14 +34,13 @@ via llama.cpp. See `docs/DECISIONS.md`.
 ## Start everything (one command)
 
 ```powershell
-.\scripts\start.ps1          # Windows: venv -> local endpoint model server -> UI
+.\scripts\start.ps1          # Windows: venv -> UI only, connect endpoints in the UI
 # .\scripts\start.ps1 -Port 9000        # other UI port
-# .\scripts\start.ps1 -NoLocal          # UI only (demo preset works offline)
 ```
 
 ```bash
-./scripts/start.sh           # Linux/macOS: venv -> local endpoint model server -> UI
-# ./scripts/start.sh 9000 --no-local
+./scripts/start.sh           # Linux/macOS: venv -> UI only, connect endpoints in the UI
+# ./scripts/start.sh 9000
 ```
 
 The logs print where to go: **http://127.0.0.1:8000** (Ctrl+C stops).

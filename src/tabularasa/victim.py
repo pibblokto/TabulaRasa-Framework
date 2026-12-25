@@ -78,12 +78,13 @@ class LlamaCppVictim:
             messages.append({"role": "user", "content": user_prompt})
             messages.append({"role": "assistant", "content": assistant_response})
         messages.append({"role": "user", "content": prompt})
-        headers = {"Authorization": f"Bearer {self.api_key}"} if self.api_key else {}
+        from .endpoints import auth_headers
+
         with httpx.Client(timeout=self.timeout) as client:
             resp = client.post(
                 f"{self.base_url}/chat/completions",
                 json={"model": self.model, "messages": messages},
-                headers=headers,
+                headers=auth_headers(self.base_url, self.api_key),
             )
             resp.raise_for_status()
             data = resp.json()

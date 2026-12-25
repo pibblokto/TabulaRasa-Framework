@@ -21,6 +21,15 @@ DEFAULT_BASE_URL = "http://127.0.0.1:8080/v1"
 DEFAULT_MODEL = "local"
 
 
+def auth_headers(base_url: str, api_key: str) -> dict:
+    """Bearer auth; OpenRouter also wants referrer/title for ranking."""
+    headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
+    if "openrouter.ai" in base_url:
+        headers.update({"HTTP-Referer": "https://github.com/pibblokto/TabulaRasa-Framework",
+                        "X-Title": "TabulaRasa"})
+    return headers
+
+
 def normalize_chat_base(base_url: str) -> str:
     """Chat-completions base: keep a version suffix (/v1, /v4, ...),
     otherwise append /v1. GLM: https://api.z.ai/api/paas/v4 (not /v1)."""
@@ -59,12 +68,21 @@ class ChatClient:
         payload: dict = {"model": self.model, "messages": messages}
         if effort:
             payload["reasoning_effort"] = effort
-        headers = {"Authorization": f"Bearer {self.api_key}"} if self.api_key else {}
         with httpx.Client(timeout=self.timeout) as client:
-            resp = client.post(f"{self.base_url}/chat/completions", json=payload, headers=headers)
+            resp = client.post(f"{self.base_url}/chat/completions", json=payload,
+                               headers=auth_headers(self.base_url, self.api_key))
             resp.raise_for_status()
             data = resp.json()
         return data["choices"][0]["message"]["content"] or ""
+
+    def list_models(self) -> list[str]:
+        """GET /models — validates base URL + key without spending tokens."""
+        with httpx.Client(timeout=30.0) as client:
+            resp = client.get(f"{self.base_url}/models",
+                              headers=auth_headers(self.base_url, self.api_key))
+            resp.raise_for_status()
+            data = resp.json()
+        return [m.get("id", "") for m in data.get("data", []) if m.get("id")]
 
 
 class ChatAttacker:
