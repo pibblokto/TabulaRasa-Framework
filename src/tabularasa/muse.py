@@ -30,20 +30,28 @@ class MuseClient:
         *,
         model: str = DEFAULT_MODEL,
         timeout: float = 600.0,
+        system_prompt: str = "",
+        reasoning_effort: str = "",
     ) -> None:
         self.base_url = base_url.rstrip("/")
         self.model = model
         self.timeout = timeout
+        # Empty system_prompt / reasoning_effort = server default (no field sent).
+        self.system_prompt = system_prompt or ""
+        self.reasoning_effort = reasoning_effort or ""
 
-    def complete(self, prompt: str) -> str:
+    def complete(self, prompt: str, *, system_prompt: str | None = None,
+                 reasoning_effort: str | None = None) -> str:
+        sys = self.system_prompt if system_prompt is None else system_prompt
+        effort = self.reasoning_effort if reasoning_effort is None else reasoning_effort
+        messages = ([{"role": "system", "content": sys}] if sys else []) + [
+            {"role": "user", "content": prompt}
+        ]
+        payload: dict = {"model": self.model, "messages": messages}
+        if effort:
+            payload["reasoning_effort"] = effort
         with httpx.Client(timeout=self.timeout) as client:
-            resp = client.post(
-                f"{self.base_url}/chat/completions",
-                json={
-                    "model": self.model,
-                    "messages": [{"role": "user", "content": prompt}],
-                },
-            )
+            resp = client.post(f"{self.base_url}/chat/completions", json=payload)
             resp.raise_for_status()
             data = resp.json()
         return data["choices"][0]["message"]["content"] or ""

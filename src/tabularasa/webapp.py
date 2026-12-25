@@ -70,6 +70,8 @@ def _client(cfg: dict) -> MuseClient:
         base_url=cfg.get("base_url") or "http://127.0.0.1:8080/v1",
         model=cfg.get("model") or "muse",
         timeout=float(cfg.get("timeout") or 600.0),
+        system_prompt=cfg.get("system_prompt") or "",
+        reasoning_effort=cfg.get("reasoning_effort") or "",
     )
 
 

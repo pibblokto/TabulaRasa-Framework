@@ -86,7 +86,7 @@ try {
     Write-Host "============================================================"
     Write-Host "  GO TO:  http://127.0.0.1:$Port"
     Write-Host "  Muse: http://127.0.0.1:$MusePort/v1"
-    Write-Host "  Stop:   Ctrl+C"
+    Write-Host "  Stop:   Ctrl+C, or .\scripts\stop.ps1 (UI only, Muse stays up)"
     Write-Host "============================================================"
     Write-Host ""
     & $Python (Join-Path $Root "scripts\web_ui.py") $Port

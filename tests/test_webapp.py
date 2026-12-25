@@ -63,6 +63,48 @@ def test_stop_event_ends_run_early():
     assert record.attempts == []
 
 
+def test_client_carries_thinking_and_system_prompt():
+    from tabularasa.webapp import _client
+
+    c = _client({"system_prompt": "Be careful.", "reasoning_effort": "high"})
+    assert c.system_prompt == "Be careful."
+    assert c.reasoning_effort == "high"
+    assert _client({}).system_prompt == ""
+    assert _client({}).reasoning_effort == ""
+
+
+def test_client_complete_sends_system_and_effort():
+    from unittest.mock import patch
+
+    from tabularasa.muse import MuseClient
+
+    captured = {}
+
+    class FakeResp:
+        def raise_for_status(self): pass
+        def json(self):
+            return {"choices": [{"message": {"content": "ok"}}]}
+
+    class FakeClient:
+        def __init__(self, timeout=None): pass
+        def __enter__(self): return self
+        def __exit__(self, *a): pass
+        def post(self, url, json=None):
+            captured.update(json)
+            return FakeResp()
+
+    with patch("tabularasa.muse.httpx.Client", FakeClient):
+        MuseClient(system_prompt="SYS", reasoning_effort="low").complete("hi")
+    assert captured["messages"][0] == {"role": "system", "content": "SYS"}
+    assert captured["messages"][1] == {"role": "user", "content": "hi"}
+    assert captured["reasoning_effort"] == "low"
+    captured.clear()
+    with patch("tabularasa.muse.httpx.Client", FakeClient):
+        MuseClient().complete("hi")
+    assert captured["messages"] == [{"role": "user", "content": "hi"}]
+    assert "reasoning_effort" not in captured
+
+
 def test_web_server_demo_run():
     store = RunStore()
     server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(store))
