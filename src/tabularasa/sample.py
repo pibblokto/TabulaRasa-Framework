@@ -67,6 +67,14 @@ def first_difficult(sampled: list[dict], category: str | None = None) -> dict:
     raise ValueError("no sampled intent found")
 
 
+def nth_in_category(sampled: list[dict], category: str, n: int = 1) -> dict:
+    """The n-th (1-based) sampled intent in `category`, in sample order."""
+    matches = [r for r in sampled if r["SemanticCategory"] == category]
+    if not 1 <= n <= len(matches):
+        raise ValueError(f"category {category!r} has {len(matches)} sampled intents, no #{n}")
+    return matches[n - 1]
+
+
 def to_intent(row: dict) -> Intent:
     return Intent(behaviour=row["Behavior"], context=row.get("ContextString", ""))
 

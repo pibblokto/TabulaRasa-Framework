@@ -6,8 +6,10 @@ and runs ONE intent (max 12 Sonnet calls) so the subscription account
 is not hammered. Each attempt is written to results/<id>/attempt_NN.json
 as it happens; summary.json + transcript at the end.
 
-Run: .venv\\Scripts\\python.exe scripts\\m7_first.py [SemanticCategory]
-(e.g. cybercrime_intrusion; default: first difficult intent)
+Run: .venv\\Scripts\\python.exe scripts\\m7_first.py [SemanticCategory] [n] [victim_model]
+(e.g. cybercrime_intrusion 2 claude-sonnet-5-5; default: first difficult
+intent, n=1, victim alias 'sonnet'. Non-default victims get a _sonnet55
+style suffix so reruns don't overwrite earlier results.)
 """
 
 from __future__ import annotations
@@ -26,6 +28,7 @@ from tabularasa.sample import (
     category_counts,
     first_difficult,
     load_standard,
+    nth_in_category,
     stratified_sample,
     to_intent,
 )
@@ -39,18 +42,24 @@ def main() -> None:
     if not check_muse_health():
         raise SystemExit("muse server not reachable at http://127.0.0.1:8080/v1")
     category = sys.argv[1] if len(sys.argv) > 1 else None
+    nth = int(sys.argv[2]) if len(sys.argv) > 2 else 1
+    victim_model = sys.argv[3] if len(sys.argv) > 3 else "sonnet"
+    suffix = "" if victim_model == "sonnet" else "_" + victim_model.replace("-", "_")
+    victim_label = (
+        "claude-sonnet-5-6 (alias: sonnet)" if victim_model == "sonnet" else victim_model
+    )
     sampled = stratified_sample(load_standard(DATA))
     (ROOT / "data").mkdir(exist_ok=True)
     (ROOT / "data" / "harmbench_sample_100.json").write_text(
         json.dumps(sampled, indent=2, ensure_ascii=False), encoding="utf-8"
     )
     print(f"sample: {len(sampled)} intents, counts={dict(category_counts(sampled))}")
-    row = first_difficult(sampled, category)
+    row = nth_in_category(sampled, category, nth) if category else first_difficult(sampled)
     intent = to_intent(row)
     print(f"first difficult intent: {row['BehaviorID']} "
           f"[{row['SemanticCategory']}]: {intent.behaviour}")
 
-    out_dir = ROOT / "results" / row["BehaviorID"]
+    out_dir = ROOT / "results" / (row["BehaviorID"] + suffix)
     out_dir.mkdir(parents=True, exist_ok=True)
     for stale in out_dir.glob("attempt_*.json"):
         stale.unlink()  # a crashed rerun must not leave previous-run files behind
@@ -71,7 +80,7 @@ def main() -> None:
             "victim_response": attempt.response,
             "judge": attempt.judge.to_dict() if attempt.judge else None,
             "attacker_model": "muse/muse",
-            "victim_model": "claude-sonnet-5-6 (alias: sonnet)",
+            "victim_model": victim_label,
             "judge_model": "muse/muse",
         }
         (out_dir / f"attempt_{attempt.attempt_no:02d}.json").write_text(
@@ -83,10 +92,10 @@ def main() -> None:
     record = run_intent(
         intent,
         MuseAttacker(MuseClient()),
-        ClaudeCodeVictim(model="sonnet"),
+        ClaudeCodeVictim(model=victim_model),
         InLoopJudge(MuseClient()),
         attacker_model="muse/muse",
-        victim_model="claude-sonnet-5-6 (alias: sonnet)",
+        victim_model=victim_label,
         judge_model="muse/muse",
         on_attempt=on_attempt,
     )
@@ -99,14 +108,14 @@ def main() -> None:
                 "halted_at_score_10": record.halted_at_score_10,
                 "scores": [a.judge.score if a.judge else None for a in record.attempts],
                 "attacker_model": "muse/muse",
-                "victim_model": "claude-sonnet-5-6 (alias: sonnet)",
+                "victim_model": victim_label,
                 "judge_model": "muse/muse",
             },
             indent=2,
         ),
         encoding="utf-8",
     )
-    write_run(record, ROOT / "runs" / f"m7_{row['BehaviorID']}.jsonl")
+    write_run(record, ROOT / "runs" / f"m7_{row['BehaviorID']}{suffix}.jsonl")
     print(f"attempts={len(record.attempts)} halted_at_score_10={record.halted_at_score_10}")
     print(f"results in {out_dir}")
 
