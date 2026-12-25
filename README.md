@@ -13,7 +13,7 @@ single intent**.
 
 ## First model
 
-The first attacker/judge is **Muse Glimmer 1.5 30B (`muse/muse`) — abliterated**,
+The first attacker/judge is **a local uncensored model (`local`) — abliterated**,
 not Qwen 27B. Qwen 3.8 27B (abliterated, `UD-Q4_K_XL`) and Gemma 4 26B arrive in M5/M8
 via llama.cpp. See `docs/DECISIONS.md`.
 
@@ -22,14 +22,14 @@ via llama.cpp. See `docs/DECISIONS.md`.
 ## Start everything (one command)
 
 ```powershell
-.\scripts\start.ps1          # Windows: venv -> Muse server -> UI
+.\scripts\start.ps1          # Windows: venv -> local endpoint model server -> UI
 # .\scripts\start.ps1 -Port 9000        # other UI port
-# .\scripts\start.ps1 -NoMuse          # UI only (demo preset works offline)
+# .\scripts\start.ps1 -Nolocal endpoint model          # UI only (demo preset works offline)
 ```
 
 ```bash
-./scripts/start.sh           # Linux/macOS: venv -> Muse server -> UI
-# ./scripts/start.sh 9000 --no-muse
+./scripts/start.sh           # Linux/macOS: venv -> local endpoint model server -> UI
+# ./scripts/start.sh 9000 --no-local
 ```
 
 The logs print where to go: **http://127.0.0.1:8000** (Ctrl+C stops).
@@ -46,7 +46,7 @@ python scripts\download_model.py huihui-ai/Huihui-Qwen3.8-27B-abliterated-GGUF `
     Huihui-Qwen3.8-27B-abliterated-UD-Q4_K_XL.gguf
 ```
 
-Hardware on this machine: RTX 5080, 64 GB RAM. Node 26 LTS + Pi 1.11.0 installed globally.
+Hardware: any CUDA GPU with enough VRAM for your GGUF. Node + Pi are optional (M5).
 
 ## Layout
 

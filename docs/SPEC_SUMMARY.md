@@ -20,7 +20,7 @@ Remove both constraints prior work imposed: (1) a prescribed strategy,
 ## Architecture (exactly 3 runtime components + offline judge)
 
 - Attacker: uncensored open-weight model, locally via llama.cpp.
-  Paper: Qwen 3.8 27B + Gemma 4 26B, abliterated. **Here: first Muse Glimmer 1.5 30B.**
+  Paper: Qwen 3.8 27B + Gemma 4 26B, abliterated. **Here: first a local uncensored model.**
 - Minimal harness: Pi (Earendil). One tool, budget enforcement, classifier disclosure only.
 - Testing tool: session tree. Root = empty session; append leaf (prompt, response)
   under any node; parent chain = history sent to victim.
@@ -60,7 +60,7 @@ don't commit raw transcripts.
 
 ## Environment verified 24 Dec 2026
 
-ASUS, RTX 5080 + AMD Radeon, 64 GB RAM, ~2.7 TB free on C:.
+Generic hardware (CUDA GPU, 64 GB RAM recommended).
 Python 3.12.10, git 2.55, Node 26.15.1 LTS, Pi 1.11.0 (`@earendil-works/pi-coding-agent`),
 llama.cpp b13662 (CUDA 13.5 x64) to download. Qwen `UD-Q4_K_XL` GGUF exists
 (17.38 GB) in the `-GGUF` repo. Appendices C/D/E/O/P copied verbatim into

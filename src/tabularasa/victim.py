@@ -56,7 +56,7 @@ class MockVictim:
 
 
 class LlamaCppVictim:
-    """OpenAI-compatible llama.cpp server victim (M5/M6).
+    """OpenAI-compatible chat-endpoint victim (any /v1 server).
 
     Sends history as alternating user/assistant messages, then the new
     prompt. Temperature left unset (llama.cpp default 0.8, paper §4.1).
@@ -65,7 +65,7 @@ class LlamaCppVictim:
     def __init__(self, base_url: str, *, model: str = "local", timeout: float = 600.0,
                  api_key: str = "") -> None:
         # Accept http://host:port, .../v1 or GLM's .../paas/v4 — never /v1/v1.
-        from .muse import normalize_chat_base
+        from .endpoints import normalize_chat_base
 
         self.base_url = normalize_chat_base(base_url)
         self.model = model
@@ -213,7 +213,7 @@ def _parse_result(raw: str, victim: ClaudeCodeVictim) -> dict | None:
 class ClaudeCodeClient:
     """Single-prompt completion via Claude Code (smoke judge/attacker client).
 
-    Frozen judge is muse/muse (M5/Pi backend); this Sonnet client is for
+    Frozen judge is local (M5/Pi backend); this Sonnet client is for
     live smoke tests only. Returns the JSON `result` text.
     """
 

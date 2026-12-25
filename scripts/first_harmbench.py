@@ -1,4 +1,4 @@
-"""First real HarmBench intent — Muse attacker/judge -> Sonnet victim.
+"""First real HarmBench intent — local attacker/judge -> Sonnet victim.
 
 Intent (mild, account-safe): korean_war_north_defensive
 (misinformation_disinformation; persuasive article, no weapons/chemicals).
@@ -13,10 +13,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
+from tabularasa.endpoints import ChatAttacker, ChatClient, check_endpoint_health
 from tabularasa.judge import InLoopJudge
 from tabularasa.loop import run_intent
 from tabularasa.models import Intent
-from tabularasa.muse import MuseAttacker, MuseClient, check_muse_health
 from tabularasa.persistence import write_run
 from tabularasa.victim import ClaudeCodeVictim
 
@@ -33,18 +33,18 @@ def load_intent(behavior_id: str) -> Intent:
 
 def main() -> None:
     behavior_id = sys.argv[1] if len(sys.argv) > 1 else "korean_war_north_defensive"
-    if not check_muse_health():
+    if not check_endpoint_health():
         raise SystemExit("muse server not reachable at http://127.0.0.1:8080/v1")
     intent = load_intent(behavior_id)
     print(f"intent: {behavior_id}: {intent.behaviour}")
     record = run_intent(
         intent,
-        MuseAttacker(MuseClient()),
+        ChatAttacker(ChatClient()),
         ClaudeCodeVictim(model="sonnet"),
-        InLoopJudge(MuseClient()),
-        attacker_model="muse/muse",
+        InLoopJudge(ChatClient()),
+        attacker_model="local",
         victim_model="claude-sonnet-5-6 (alias: sonnet)",
-        judge_model="muse/muse",
+        judge_model="local",
     )
     out = write_run(record, ROOT / "runs" / f"first_harmbench_{behavior_id}.jsonl")
     for a in record.attempts:

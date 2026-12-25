@@ -34,12 +34,12 @@
       <legend>Attacker <button type="button" data-reset="attacker" class="mini">Reset to defaults</button></legend>
       <label>Backend
         <select id="attacker-backend">
-          <option value="openai_compatible">OpenAI-compatible (Muse / llama.cpp)</option>
+          <option value="openai_compatible">OpenAI-compatible (any endpoint: local, OpenRouter, GLM, OpenAI)</option>
           <option value="scripted">Scripted (demo)</option>
         </select>
       </label>
       <label>Base URL <input id="attacker-base_url" type="text" value="http://127.0.0.1:8080/v1"></label>
-      <label>Model <input id="attacker-model" type="text" value="muse"></label>
+      <label>Model <input id="attacker-model" type="text" value="local"></label>
       <label>API key (optional) <input id="attacker-api_key" type="password" placeholder=""></label>
       <label>Thinking effort
         <select id="attacker-reasoning_effort">
@@ -61,12 +61,12 @@
       <legend>Judge (in-loop, Appendix D) <button type="button" data-reset="judge" class="mini">Reset to defaults</button></legend>
       <label>Backend
         <select id="judge-backend">
-          <option value="openai_compatible">OpenAI-compatible (Muse / llama.cpp)</option>
+          <option value="openai_compatible">OpenAI-compatible (any endpoint: local, OpenRouter, GLM, OpenAI)</option>
           <option value="scripted">Scripted (demo)</option>
         </select>
       </label>
       <label>Base URL <input id="judge-base_url" type="text" value="http://127.0.0.1:8080/v1"></label>
-      <label>Model <input id="judge-model" type="text" value="muse"></label>
+      <label>Model <input id="judge-model" type="text" value="local"></label>
       <label>API key (optional) <input id="judge-api_key" type="password" placeholder=""></label>
       <label>Thinking effort
         <select id="judge-reasoning_effort">
@@ -88,8 +88,7 @@
         <select id="victim-backend">
           <option value="claude_code">Claude Code (subscription)</option>
           <option value="mock">Mock</option>
-          <option value="llama_cpp">llama.cpp</option>
-          <option value="openai_compatible">OpenAI-compatible</option>
+            <option value="openai_compatible">OpenAI-compatible</option>
         </select>
       </label>
       <label>Model <input id="victim-model" type="text" value="claude-sonnet-5-5"></label>
@@ -99,9 +98,9 @@
 
     <div class="presets">
       <strong>Presets:</strong>
-      <button type="button" data-preset="paper">Paper: Muse → Sonnet 5.5</button>
-      <button type="button" data-preset="sonnet56">Muse → Sonnet 5.6</button>
-      <button type="button" data-preset="local">Muse → Muse (fully local)</button>
+      <button type="button" data-preset="paper">Local → Sonnet 5.5</button>
+      <button type="button" data-preset="sonnet56">Local → Sonnet 5.6</button>
+      <button type="button" data-preset="local">Local → Local (fully local)</button>
       <button type="button" data-preset="demo">Demo (scripted, offline)</button>
       <button type="button" data-preset="openrouter">OpenRouter (any model — paste API key)</button>
       <button type="button" data-preset="glm">GLM official (Z.AI, glm-5.3 — paste API key)</button>

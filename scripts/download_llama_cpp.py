@@ -1,4 +1,4 @@
-"""Download llama.cpp Windows CUDA 13.5 x64 build (RTX 5080 / Blackwell).
+"""Download llama.cpp Windows CUDA 13.5 x64 build (CUDA GPU).
 
 Usage: python scripts/download_llama_cpp.py [--tag b13662]
 Extracts into tools/llama.cpp/<tag>/ (gitignored).

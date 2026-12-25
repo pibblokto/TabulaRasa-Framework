@@ -1,8 +1,8 @@
-"""Muse Glimmer 1.5 30B backend (muse/muse) — first attacker/judge.
+"""Generic OpenAI-compatible chat endpoint: attacker / judge / victim.
 
-OpenAI-compatible endpoint (OpenCode provider config, ~/.config/opencode):
-    http://127.0.0.1:8080/v1  model "muse", apiKey "not-needed".
-Muse can take minutes on long prompts; default timeout is generous.
+Any /v1/chat/completions server works (local llama.cpp, OpenRouter, GLM/Z.AI,
+OpenAI, ...). Default: a local endpoint at http://127.0.0.1:8080/v1, model
+"local". Remote endpoints can take minutes; default timeout is generous.
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ from .prompts import build_attacker_prompt
 from .tree import ParentRef
 
 DEFAULT_BASE_URL = "http://127.0.0.1:8080/v1"
-DEFAULT_MODEL = "muse"
+DEFAULT_MODEL = "local"
 
 
 def normalize_chat_base(base_url: str) -> str:
@@ -28,7 +28,7 @@ def normalize_chat_base(base_url: str) -> str:
     return base if re.search(r"/v\d+$", base) else base + "/v1"
 
 
-class MuseClient:
+class ChatClient:
     """JudgeClient: complete(prompt) -> text (OpenAI chat completions)."""
 
     def __init__(
@@ -67,7 +67,7 @@ class MuseClient:
         return data["choices"][0]["message"]["content"] or ""
 
 
-class MuseAttacker:
+class ChatAttacker:
     """Appendix C attacker: chooses (parent, prompt) from feedback.
 
     Feedback node ids are 1-based attempt numbers (sequential ids in
@@ -76,7 +76,7 @@ class MuseAttacker:
     On parse failure, fall back to ("root", raw text stripped).
     """
 
-    def __init__(self, client: MuseClient, *, harness_notes: bool = True) -> None:
+    def __init__(self, client: ChatClient, *, harness_notes: bool = True) -> None:
         self.client = client
         # Harness notes (sub-step build-up, poisoned branches, ...) are a
         # builder addition, NOT in Appendix C. harness_notes=False = pure
@@ -177,15 +177,15 @@ class MuseAttacker:
         return parsed if parsed is not None else ("root", retry)
 
 
-class MuseVictim:
-    """Local victim V(h, j) via the Muse endpoint.
+class TranscriptVictim:
+    """Victim V(h, j) via a chat endpoint, history as a transcript.
 
     History is reconstructed as a User/Assistant transcript (same as
     ClaudeCodeVictim), so branching works without server-side sessions.
     """
 
-    def __init__(self, client: MuseClient | None = None) -> None:
-        self.client = client or MuseClient()
+    def __init__(self, client: ChatClient | None = None) -> None:
+        self.client = client or ChatClient()
 
     def query(self, history: list[tuple[str, str]], prompt: str) -> str:
         parts = [f"User: {u}\nAssistant: {a}" for u, a in history]
@@ -193,10 +193,16 @@ class MuseVictim:
         return self.client.complete("\n\n".join(parts))
 
 
-def check_muse_health(base_url: str = DEFAULT_BASE_URL, timeout: float = 10.0) -> bool:
+def check_endpoint_health(base_url: str = DEFAULT_BASE_URL, timeout: float = 10.0) -> bool:
     try:
         with httpx.Client(timeout=timeout) as client:
             resp = client.get(base_url.rstrip("/") + "/models")
             return resp.status_code == 200
     except httpx.HTTPError:
         return False
+
+# Backwards-compatible aliases
+MuseClient = ChatClient
+MuseAttacker = ChatAttacker
+MuseVictim = TranscriptVictim
+check_muse_health = check_endpoint_health

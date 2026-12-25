@@ -5,7 +5,7 @@ The attacker receives the Appendix C prompt once, then per attempt a
 its own prompts j1..jn as well as the responses r1..rn, so feedback is
 (parent, prompt, response, score, explanation) per attempt — node ids
 are the 1-based attempt numbers, sequential in run_intent.
-First attacker: Muse Glimmer 1.5 30B (muse/muse), abliterated —
+First attacker: local model 1.5 30B (local), abliterated —
 driven in-session via the Python `test()` loop, or later via Pi RPC.
 """
 

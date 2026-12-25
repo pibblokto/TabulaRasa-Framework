@@ -12,7 +12,7 @@
 - Any OpenAI-compatible `/v1/chat/completions` endpoint can serve as
   attacker, judge, **and** victim (history as proper alternating messages),
   plus Claude Code as victim. Local llama.cpp is the default.
-- Our own measured results (Muse attacker/judge vs Sonnet 5.5 / 5.6):
+- Our own measured results (local endpoint model attacker/judge vs Sonnet 5.5 / 5.6):
   in-loop scores only — see `docs/MILESTONES.md`.
 
 ## What we do NOT claim

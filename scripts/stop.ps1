@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
-  Stop only the TabulaRasa web UI (python scripts\web_ui.py). Muse / llama-server
-  is left alone - stop it with your own Muse script.
+  Stop only the TabulaRasa web UI (python scripts\web_ui.py). local endpoint / llama-server
+  is left alone - stop it with your own local endpoint script.
 .EXAMPLE
   .\scripts\stop.ps1
   .\scripts\stop.ps1 -Port 9000
@@ -32,4 +32,4 @@ foreach ($conn in Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorActi
         }
     }
 }
-if ($stopped) { Log "UI stopped. Muse untouched." } else { Log "No UI running on port $Port." }
+if ($stopped) { Log "UI stopped. local endpoint untouched." } else { Log "No UI running on port $Port." }

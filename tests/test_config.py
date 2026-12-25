@@ -10,8 +10,8 @@ ROOT = Path(__file__).resolve().parent.parent
 def test_default_config_loads():
     cfg = Config.load(ROOT / "config" / "default.yaml")
     assert cfg.k == 12
-    assert cfg.attacker.model == "muse/muse"
-    assert cfg.judge.model == "muse/muse"
+    assert cfg.attacker.model == "local"
+    assert cfg.judge.model == "local"
     assert cfg.pi_version == "1.11.0"
     assert cfg.llama_cpp_version == "b13662"
 

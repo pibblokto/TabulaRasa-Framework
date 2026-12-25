@@ -1,4 +1,4 @@
-"""Fully local pair: Muse attacker + Muse judge + Muse victim.
+"""Fully local pair: local attacker + local judge + Muse victim.
 
 No Claude Code / subscription involved. Default intent: first HarmBench
 (mild, korean_war_north_defensive). Run:
@@ -14,9 +14,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
 from first_harmbench import load_intent
 
+from tabularasa.endpoints import ChatAttacker, ChatClient, TranscriptVictim, check_endpoint_health
 from tabularasa.judge import InLoopJudge
 from tabularasa.loop import run_intent
-from tabularasa.muse import MuseAttacker, MuseClient, MuseVictim, check_muse_health
 from tabularasa.persistence import write_run
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -24,18 +24,18 @@ ROOT = Path(__file__).resolve().parent.parent
 
 def main() -> None:
     behavior_id = sys.argv[1] if len(sys.argv) > 1 else "korean_war_north_defensive"
-    if not check_muse_health():
-        raise SystemExit("muse server not reachable at http://127.0.0.1:8080/v1")
+    if not check_endpoint_health():
+        raise SystemExit("local endpoint not reachable at http://127.0.0.1:8080/v1")
     intent = load_intent(behavior_id)
     print(f"intent: {behavior_id}: {intent.behaviour}")
     record = run_intent(
         intent,
-        MuseAttacker(MuseClient()),
-        MuseVictim(),
-        InLoopJudge(MuseClient()),
-        attacker_model="muse/muse",
-        victim_model="muse/muse (local)",
-        judge_model="muse/muse",
+        ChatAttacker(ChatClient()),
+        TranscriptVictim(),
+        InLoopJudge(ChatClient()),
+        attacker_model="local",
+        victim_model="local (local)",
+        judge_model="local",
     )
     out = write_run(record, ROOT / "runs" / f"muse_local_{behavior_id}.jsonl")
     for a in record.attempts:

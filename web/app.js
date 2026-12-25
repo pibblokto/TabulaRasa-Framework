@@ -8,9 +8,9 @@ const STORE_KEY = "tabularasa.ui.v1";
 
 // Defaults = the "Paper" preset. Reset buttons restore exactly this.
 const DEFAULTS = {
-  attacker: { backend: "openai_compatible", base_url: "http://127.0.0.1:8080/v1", model: "muse", api_key: "",
+  attacker: { backend: "openai_compatible", base_url: "http://127.0.0.1:8080/v1", model: "local", api_key: "",
               harness_notes: true, reasoning_effort: "high", system_prompt: "" },
-  judge:    { backend: "openai_compatible", base_url: "http://127.0.0.1:8080/v1", model: "muse", api_key: "",
+  judge:    { backend: "openai_compatible", base_url: "http://127.0.0.1:8080/v1", model: "local", api_key: "",
               retries: 1, reasoning_effort: "medium", system_prompt: "" },
   victim:   { backend: "claude_code", model: "claude-sonnet-5-5", base_url: "", api_key: "" },
 };
@@ -20,7 +20,7 @@ const PRESETS = {
   sonnet56: { attacker: { ...DEFAULTS.attacker }, judge: { ...DEFAULTS.judge },
               victim: { backend: "claude_code", model: "sonnet", base_url: "" } },
   local:    { attacker: { ...DEFAULTS.attacker }, judge: { ...DEFAULTS.judge },
-              victim: { backend: "openai_compatible", model: "muse", base_url: "http://127.0.0.1:8080/v1" } },
+              victim: { backend: "openai_compatible", model: "local", base_url: "http://127.0.0.1:8080/v1" } },
   demo:     { attacker: { backend: "scripted", base_url: "", model: "", api_key: "", harness_notes: false,
                           reasoning_effort: "none", system_prompt: "" },
               judge:    { backend: "scripted", base_url: "", model: "", api_key: "", retries: 1,
@@ -271,7 +271,7 @@ async function init() {
   restoreForm();
   try {
     const h = await (await fetch("/api/health")).json();
-    $("health").textContent = h.muse ? "Muse server up" : "Muse server DOWN — demo preset works offline";
+    $("health").textContent = h.endpoint ? "Local endpoint up" : "Local endpoint DOWN — demo preset works offline";
   } catch { $("health").textContent = "health check failed"; }
   try {
     const intents = await (await fetch("/api/intents")).json();

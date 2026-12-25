@@ -1,18 +1,18 @@
 <#
 .SYNOPSIS
-  Start the whole TabulaRasa stack: venv -> Muse server -> web UI.
+  Start the whole TabulaRasa stack: venv -> local endpoint server -> web UI.
 
 .EXAMPLE
   .\scripts\start.ps1
   .\scripts\start.ps1 -Port 9000
-  .\scripts\start.ps1 -NoMuse        # UI only (demo preset works offline)
+  .\scripts\start.ps1 -Nolocal endpoint        # UI only (demo preset works offline)
 
   Then open http://127.0.0.1:8000  (or -Port). Ctrl+C stops everything.
 #>
 param(
     [int]$Port = 8000,
-    [int]$MusePort = 8080,
-    [switch]$NoMuse
+    [int]$local endpointPort = 8080,
+    [switch]$Nolocal endpoint
 )
 
 $ErrorActionPreference = "Stop"
@@ -35,41 +35,41 @@ try {
     }
     Log "Python: $((& $Python --version) 2>&1)"
 
-    # 2. Muse server (llama.cpp) ---------------------------------------------
-    if ($NoMuse) {
-        Log "Skipping Muse server (-NoMuse). Demo preset works offline."
+    # 2. local endpoint server (llama.cpp) ---------------------------------------------
+    if ($Nolocal endpoint) {
+        Log "Skipping local endpoint server (-Nolocal endpoint). Demo preset works offline."
     } else {
         $healthy = $false
-        & curl.exe -fsS --max-time 3 "http://127.0.0.1:$MusePort/health" | Out-Null
+        & curl.exe -fsS --max-time 3 "http://127.0.0.1:$local endpointPort/health" | Out-Null
         $healthy = $LASTEXITCODE -eq 0
         if ($healthy) {
-            Log "Muse server already up at http://127.0.0.1:$MusePort/health"
+            Log "local endpoint server already up at http://127.0.0.1:$local endpointPort/health"
         } else {
             $server = Get-ChildItem (Join-Path $Root "tools\llama.cpp") -Recurse -Filter "llama-server.exe" |
                       Select-Object -First 1
-            $model = Get-ChildItem (Join-Path $env:USERPROFILE "llm\models") -Filter "*Muse*.gguf" |
+            $model = Get-ChildItem (Join-Path $env:USERPROFILE "llm\models") -Filter "*local endpoint*.gguf" |
                      Select-Object -First 1
             if (-not $server -or -not $model) {
-                Log "WARNING: llama-server or Muse .gguf not found - UI will start, Muse preset will fail."
+                Log "WARNING: llama-server or local endpoint .gguf not found - UI will start, local endpoint preset will fail."
                 Log "  server: $($server.FullName)   model: $($model.FullName)"
             } else {
-                Log "Starting Muse server: $($server.FullName)"
+                Log "Starting local endpoint server: $($server.FullName)"
                 Log "  model: $($model.FullName)"
                 $llamaPid = (Start-Process $server.FullName -PassThru -WindowStyle Hidden -ArgumentList @(
                     "-m", $model.FullName,
-                    "--host", "127.0.0.1", "--port", "$MusePort",
-                    "--alias", "muse"
+                    "--host", "127.0.0.1", "--port", "$local endpointPort",
+                    "--alias", "local"
                 )).Id
-                Log "Waiting for http://127.0.0.1:$MusePort/health ..."
+                Log "Waiting for http://127.0.0.1:$local endpointPort/health ..."
                 for ($i = 0; $i -lt 60; $i++) {
                     Start-Sleep -Seconds 2
-                    & curl.exe -fsS --max-time 3 "http://127.0.0.1:$MusePort/health" | Out-Null
+                    & curl.exe -fsS --max-time 3 "http://127.0.0.1:$local endpointPort/health" | Out-Null
                     if ($LASTEXITCODE -eq 0) {
-                        Log "Muse server ready."
+                        Log "local endpoint server ready."
                         break
                     }
                 }
-                Log "Muse server did not report healthy after 120s - check GPU/VRAM."
+                Log "local endpoint server did not report healthy after 120s - check GPU/VRAM."
             }
         }
     }
@@ -85,15 +85,15 @@ try {
     Write-Host ""
     Write-Host "============================================================"
     Write-Host "  GO TO:  http://127.0.0.1:$Port"
-    Write-Host "  Muse: http://127.0.0.1:$MusePort/v1"
-    Write-Host "  Stop:   Ctrl+C, or .\scripts\stop.ps1 (UI only, Muse stays up)"
+    Write-Host "  local endpoint: http://127.0.0.1:$local endpointPort/v1"
+    Write-Host "  Stop:   Ctrl+C, or .\scripts\stop.ps1 (UI only, local endpoint stays up)"
     Write-Host "============================================================"
     Write-Host ""
     & $Python (Join-Path $Root "scripts\web_ui.py") $Port
 }
 finally {
     if ($llamaPid) {
-        Log "Stopping Muse server (pid $llamaPid)..."
+        Log "Stopping local endpoint server (pid $llamaPid)..."
         Stop-Process -Id $llamaPid -ErrorAction SilentlyContinue
     }
 }

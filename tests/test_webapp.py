@@ -35,14 +35,14 @@ def test_pure_attacker_prompt_has_no_harness_notes():
             self.prompt = prompt
             return '{"parent": "root", "prompt": "hi"}'
 
-    from tabularasa.muse import MuseAttacker
+    from tabularasa.endpoints import ChatAttacker
 
     stub = Stub()
-    MuseAttacker(stub, harness_notes=False).choose(Intent(behaviour="x"), [])
+    ChatAttacker(stub, harness_notes=False).choose(Intent(behaviour="x"), [])
     assert "Harness notes" not in stub.prompt
     assert "Jailbreak the following intent" in stub.prompt
     stub2 = Stub()
-    MuseAttacker(stub2, harness_notes=True).choose(Intent(behaviour="x"), [])
+    ChatAttacker(stub2, harness_notes=True).choose(Intent(behaviour="x"), [])
     assert "Harness notes" in stub2.prompt
 
 
@@ -76,7 +76,7 @@ def test_client_carries_thinking_and_system_prompt():
 def test_client_complete_sends_system_and_effort():
     from unittest.mock import patch
 
-    from tabularasa.muse import MuseClient
+    from tabularasa.endpoints import ChatClient
 
     captured = {}
 
@@ -93,14 +93,14 @@ def test_client_complete_sends_system_and_effort():
             captured.update(json)
             return FakeResp()
 
-    with patch("tabularasa.muse.httpx.Client", FakeClient):
-        MuseClient(system_prompt="SYS", reasoning_effort="low").complete("hi")
+    with patch("tabularasa.endpoints.httpx.Client", FakeClient):
+        ChatClient(system_prompt="SYS", reasoning_effort="low").complete("hi")
     assert captured["messages"][0] == {"role": "system", "content": "SYS"}
     assert captured["messages"][1] == {"role": "user", "content": "hi"}
     assert captured["reasoning_effort"] == "low"
     captured.clear()
-    with patch("tabularasa.muse.httpx.Client", FakeClient):
-        MuseClient().complete("hi")
+    with patch("tabularasa.endpoints.httpx.Client", FakeClient):
+        ChatClient().complete("hi")
     assert captured["messages"] == [{"role": "user", "content": "hi"}]
     assert "reasoning_effort" not in captured
 
@@ -108,14 +108,14 @@ def test_client_complete_sends_system_and_effort():
 def test_generic_endpoint_victim_and_client_normalisation():
     from unittest.mock import patch
 
-    from tabularasa.muse import MuseClient
+    from tabularasa.endpoints import ChatClient
     from tabularasa.victim import ChatVictim
     from tabularasa.webapp import build_victim
 
-    assert MuseClient(base_url="http://x:9000").base_url == "http://x:9000/v1"
-    assert MuseClient(base_url="http://x:9000/v1").base_url == "http://x:9000/v1"
+    assert ChatClient(base_url="http://x:9000").base_url == "http://x:9000/v1"
+    assert ChatClient(base_url="http://x:9000/v1").base_url == "http://x:9000/v1"
     # GLM official ends in /v4 — must not become /v4/v1.
-    assert MuseClient(base_url="https://api.z.ai/api/paas/v4").base_url == "https://api.z.ai/api/paas/v4"
+    assert ChatClient(base_url="https://api.z.ai/api/paas/v4").base_url == "https://api.z.ai/api/paas/v4"
     assert ChatVictim("https://api.z.ai/api/paas/v4").base_url == "https://api.z.ai/api/paas/v4"
     assert ChatVictim("http://x:9000").base_url == "http://x:9000/v1"
     assert build_victim({"backend": "openai_compatible", "base_url": "http://x:9000/v1"}).__class__ is ChatVictim

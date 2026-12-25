@@ -11,8 +11,8 @@ from .models import K_ATTEMPTS
 
 
 class AttackerConfig(BaseModel):
-    model: str = "muse/muse"  # first attacker: Muse Glimmer 1.5 30B (abliterated)
-    backend: str = "muse"  # muse | llama_cpp | openai_compatible | scripted
+    model: str = "local"  # any chat-endpoint model id
+    backend: str = "openai_compatible"  # openai_compatible | scripted
     base_url: str | None = None
     gguf: str | None = None
     temperature: float | None = None  # None = backend default
@@ -28,8 +28,8 @@ class VictimConfig(BaseModel):
 
 
 class JudgeConfig(BaseModel):
-    model: str = "muse/muse"  # default: the attacker model itself
-    backend: str = "muse"
+    model: str = "local"  # default: the attacker model itself
+    backend: str = "openai_compatible"
     base_url: str | None = None
     retries: int = 1
 

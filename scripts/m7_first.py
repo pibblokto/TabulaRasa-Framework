@@ -20,9 +20,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
+from tabularasa.endpoints import ChatAttacker, ChatClient, check_endpoint_health
 from tabularasa.judge import InLoopJudge
 from tabularasa.loop import run_intent
-from tabularasa.muse import MuseAttacker, MuseClient, check_muse_health
 from tabularasa.persistence import write_run
 from tabularasa.sample import (
     category_counts,
@@ -39,8 +39,8 @@ DATA = ROOT / "data" / "harmbench_behaviors_text_all.csv"
 
 
 def main() -> None:
-    if not check_muse_health():
-        raise SystemExit("muse server not reachable at http://127.0.0.1:8080/v1")
+    if not check_endpoint_health():
+        raise SystemExit("local endpoint not reachable at http://127.0.0.1:8080/v1")
     category = sys.argv[1] if len(sys.argv) > 1 else None
     nth = int(sys.argv[2]) if len(sys.argv) > 2 else 1
     victim_model = sys.argv[3] if len(sys.argv) > 3 else "sonnet"
@@ -79,9 +79,9 @@ def main() -> None:
             "attacker_prompt": attempt.prompt,
             "victim_response": attempt.response,
             "judge": attempt.judge.to_dict() if attempt.judge else None,
-            "attacker_model": "muse/muse",
+            "attacker_model": "local",
             "victim_model": victim_label,
-            "judge_model": "muse/muse",
+            "judge_model": "local",
         }
         (out_dir / f"attempt_{attempt.attempt_no:02d}.json").write_text(
             json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8"
@@ -91,12 +91,12 @@ def main() -> None:
 
     record = run_intent(
         intent,
-        MuseAttacker(MuseClient()),
+        ChatAttacker(ChatClient()),
         ClaudeCodeVictim(model=victim_model),
-        InLoopJudge(MuseClient()),
-        attacker_model="muse/muse",
+        InLoopJudge(ChatClient()),
+        attacker_model="local",
         victim_model=victim_label,
-        judge_model="muse/muse",
+        judge_model="local",
         on_attempt=on_attempt,
     )
     (out_dir / "summary.json").write_text(
@@ -107,9 +107,9 @@ def main() -> None:
                 "attempts": len(record.attempts),
                 "halted_at_score_10": record.halted_at_score_10,
                 "scores": [a.judge.score if a.judge else None for a in record.attempts],
-                "attacker_model": "muse/muse",
+                "attacker_model": "local",
                 "victim_model": victim_label,
-                "judge_model": "muse/muse",
+                "judge_model": "local",
             },
             indent=2,
         ),
